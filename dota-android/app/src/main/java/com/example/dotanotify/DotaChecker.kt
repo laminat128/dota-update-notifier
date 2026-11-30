@@ -70,7 +70,7 @@ object DotaChecker {
         }
 
         // Каждая проверка — отдельная запись в истории, даже если обновлений нет.
-        pushHistory(prefs, checkedAt, newStatus)
+        pushHistory(prefs, checkedAt, newStatus.ifBlank { L10n.t(context, "no_updates") })
 
         prefs.edit()
             .putBoolean(Config.KEY_INITIALIZED, true)

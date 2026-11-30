@@ -20,10 +20,14 @@ import java.util.Locale
 
 class HistoryActivity : Activity() {
     private lateinit var palette: Palette
+    private var appliedLang: String = ""
+    private var appliedThemeLight: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         palette = Theme.current(this)
+        appliedLang = L10n.language(this)
+        appliedThemeLight = Theme.isLight(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             window.statusBarColor = palette.bg
             window.navigationBarColor = palette.surface
@@ -176,9 +180,16 @@ class HistoryActivity : Activity() {
         setContentView(root)
     }
 
+    override fun onResume() {
+        super.onResume()
+        val lang = L10n.language(this)
+        val light = Theme.isLight(this)
+        if (lang != appliedLang || light != appliedThemeLight) recreate()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 200 && resultCode == Activity.RESULT_OK) recreate()
+        if (requestCode == 200) recreate()
     }
 
     private fun isClientUpdate(title: String): Boolean =

@@ -36,10 +36,14 @@ class MainActivity : Activity() {
     private lateinit var urlButton: Button
     private lateinit var urlCheck: TextView
     private val executor = Executors.newSingleThreadExecutor()
+    private var appliedLang: String = ""
+    private var appliedThemeLight: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         palette = Theme.current(this)
+        appliedLang = L10n.language(this)
+        appliedThemeLight = Theme.isLight(this)
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
         val currentUrl = prefs.getString(Config.KEY_URL, BuildConfig.EVENTS_URL) ?: BuildConfig.EVENTS_URL
 
@@ -222,9 +226,20 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        val lang = L10n.language(this)
+        val light = Theme.isLight(this)
+        if (lang != appliedLang || light != appliedThemeLight) {
+            recreate()
+            return
+        }
+        refreshStatus()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 200 && resultCode == Activity.RESULT_OK) recreate()
+        if (requestCode == 200) recreate()
     }
 
     private fun showUrlDialog(current: String) {
