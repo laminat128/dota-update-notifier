@@ -25,7 +25,7 @@ object L10n {
 
     fun localizeStored(context: Context, text: String): String {
         var out = text
-        val keys = listOf("no_updates", "check_error", "client_updated", "new_build")
+        val keys = listOf("no_updates", "check_error", "no_internet", "client_updated", "new_build")
         for (key in keys) {
             val target = t(context, key)
             for (value in allValues(key)) {
@@ -52,7 +52,7 @@ object L10n {
         "last_event" to "Последнее событие",
         "no_updates" to "Обновлений нет",
         "check_error" to "Ошибка проверки",
-        "no_internet" to "Нет подключения к интернету",
+        "no_internet" to "Ошибка подключения к интернету",
         "error_prefix" to "Ошибка",
         "url_button" to "Адрес JSON",
         "check_now" to "Проверить сейчас",
@@ -104,7 +104,7 @@ object L10n {
         "last_event" to "Last event",
         "no_updates" to "No updates",
         "check_error" to "Check failed",
-        "no_internet" to "No internet connection",
+        "no_internet" to "Internet connection error",
         "error_prefix" to "Error",
         "url_button" to "JSON URL",
         "check_now" to "Check now",
@@ -156,7 +156,7 @@ object L10n {
         "last_event" to "Остання подія",
         "no_updates" to "Оновлень немає",
         "check_error" to "Помилка перевірки",
-        "no_internet" to "Немає підключення до інтернету",
+        "no_internet" to "Помилка підключення до інтернету",
         "error_prefix" to "Помилка",
         "url_button" to "Адреса JSON",
         "check_now" to "Перевірити зараз",
