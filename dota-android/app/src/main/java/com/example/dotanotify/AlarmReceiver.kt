@@ -15,6 +15,10 @@ class AlarmReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.w("DotaNotify", "Проверка по будильнику не удалась", e)
             } finally {
+                // Планируем следующую проверку в любом случае, даже если сеть
+                // была недоступна или проверка завершилась ошибкой.
+                DotaScheduler.scheduleNext(context)
+                DotaScheduler.scheduleAlarm(context)
                 pending.finish()
             }
         }.start()

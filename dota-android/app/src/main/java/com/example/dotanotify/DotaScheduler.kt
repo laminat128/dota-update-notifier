@@ -39,17 +39,29 @@ object DotaScheduler {
         }
     }
 
-    /** Резервный будильник: JobScheduler в Doze может откладывать задачи на часы. */
-    private fun scheduleAlarm(context: Context) {
+    /**
+     * Одноразовый будильник с allow-while-idle. Он не требует опасного
+     * разрешения SCHEDULE_EXACT_ALARM, но продолжает срабатывать даже в Doze,
+     * когда телефон лежит с выключенным экраном. После каждой проверки
+     * будильник перепланируется заново.
+     */
+    fun scheduleAlarm(context: Context, delayMs: Long = Config.CHECK_INTERVAL_MS) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = pendingIntent(context)
+        val triggerAt = SystemClock.elapsedRealtime() + delayMs.coerceAtLeast(10_000L)
         try {
-            manager.setInexactRepeating(
+            manager.setAndAllowWhileIdle(
                 AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                SystemClock.elapsedRealtime() + 10_000L,
-                Config.CHECK_INTERVAL_MS,
+                triggerAt,
                 intent,
             )
+        } catch (e: SecurityException) {
+            // Некоторые прошивки запрещают allow-while-idle — откатываемся на обычный будильник.
+            try {
+                manager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
+            } catch (fallback: Exception) {
+                Log.w("DotaNotify", "Не удалось запланировать будильник", fallback)
+            }
         } catch (e: Exception) {
             Log.w("DotaNotify", "Не удалось запланировать будильник", e)
         }
@@ -73,6 +85,14 @@ object DotaScheduler {
             context.startActivity(intent)
         } catch (e: Exception) {
             Log.w("DotaNotify", "Не удалось открыть настройки батареи", e)
+            try {
+                context.startActivity(
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            } catch (fallback: Exception) {
+                Log.w("DotaNotify", "Не удалось открыть список оптимизации батареи", fallback)
+            }
         }
     }
 

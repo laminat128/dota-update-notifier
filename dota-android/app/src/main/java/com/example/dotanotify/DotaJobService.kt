@@ -17,6 +17,7 @@ class DotaJobService : JobService() {
                 // Фоновая проверка не должна ронять приложение.
             } finally {
                 DotaScheduler.scheduleNext(this@DotaJobService)
+                DotaScheduler.scheduleAlarm(this@DotaJobService)
                 Handler(Looper.getMainLooper()).post { jobFinished(params, false) }
             }
         }
