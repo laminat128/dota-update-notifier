@@ -2,6 +2,9 @@ package com.example.dotanotify
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -16,6 +19,16 @@ object DotaChecker {
     fun check(context: Context): CheckResult {
         val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
         val checkedAt = timestamp()
+        if (!hasInternet(context)) {
+            val errorText = L10n.t(context, "no_internet")
+            pushHistory(prefs, checkedAt, errorText)
+            prefs.edit()
+                .putString(Config.KEY_LAST_TITLE, errorText)
+                .putString(Config.KEY_LAST_CHECK, checkedAt)
+                .putString(Config.KEY_LAST_ERROR, errorText)
+                .apply()
+            return CheckResult(0, errorText, checkedAt)
+        }
         val errors = mutableListOf<String>()
         val candidates = mutableListOf<JSONObject>()
 
@@ -118,4 +131,17 @@ object DotaChecker {
 
     fun timestamp(): String =
         SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ru")).format(Date())
+
+    private fun hasInternet(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } else {
+            @Suppress("DEPRECATION")
+            cm.activeNetworkInfo?.isConnected == true
+        }
+    }
 }

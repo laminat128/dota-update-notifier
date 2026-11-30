@@ -134,7 +134,9 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         refreshStatus()
                         val message = when {
-                            result.error != null -> "${L10n.t(this@MainActivity, "error_prefix")}: ${result.error}"
+                            result.error != null && result.error != L10n.t(this@MainActivity, "no_internet") ->
+                                "${L10n.t(this@MainActivity, "error_prefix")}: ${result.error}"
+                            result.error != null -> result.error
                             result.count > 0 -> "${L10n.t(this@MainActivity, "new_events")}: ${result.count}"
                             else -> L10n.t(this@MainActivity, "no_updates")
                         }
