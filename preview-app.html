@@ -46,14 +46,16 @@
   .content{padding:48px 48px 48px;overflow:auto;flex:1}
   .title{font-size:22px;font-weight:500;margin:0 0 32px}
   .status{font-size:15px;margin:0 0 24px;white-space:pre-line}
+  .url-row{display:flex;align-items:center;gap:10px;margin-bottom:16px}
   .url-btn{
-    display:block;width:100%;padding:12px 14px;margin:0 0 16px;
+    flex:1;padding:12px 14px;
     border:2px solid var(--field-border);border-radius:12px;
     background:var(--field-bg);color:var(--text);
-    font-size:12px;font-weight:500;text-align:left;line-height:1.35;
-    cursor:pointer;word-break:break-all;
+    font-size:14px;font-weight:500;text-align:center;line-height:1.35;
+    cursor:pointer;
   }
   .url-btn:hover{filter:brightness(1.15)}
+  .url-check{color:#4caf50;font-size:26px;font-weight:700;width:24px;text-align:center}
   .btn{
     display:block;width:100%;padding:12px 14px;margin:0 0 12px;
     border:2px solid var(--field-border);border-radius:12px;
@@ -124,8 +126,9 @@
 <h1>Как выглядит «Dota Update 0.2» на телефоне</h1>
 <p class="lead">
   Слева — экран из <code>MainActivity.kt</code>: тёмная тема <code>Theme.Material.NoActionBar</code>,
-  цвета из присланной фотографии, отступы 48, размеры текста 22/15/12. Адрес JSON теперь кнопка —
-  нажми на неё, чтобы открыть диалог «Смените адрес». Справа можно менять цвета и сразу видеть результат.
+  цвета из присланной фотографии, отступы 48, размеры текста 22/15/12. Кнопка «Адрес JSON» открывает
+  диалог «Смените адрес»; зелёная галочка рядом означает, что ссылка отвечает и содержит JSON.
+  Справа можно менять цвета и сразу видеть результат.
 </p>
 
 <div class="wrap">
@@ -139,7 +142,10 @@
 
 Последняя проверка: 30.11.2026 03:40
 Последнее событие: 7.42a Gameplay Patch</div>
-        <button class="url-btn" id="urlBtn">Адрес JSON: https://raw.githubusercontent.com/laminat128/dota-update-notifier/main/dota-events.json</button>
+        <div class="url-row">
+          <button class="url-btn" id="urlBtn">Адрес JSON</button>
+          <span class="url-check" id="urlCheck" title="Адрес работает">✓</span>
+        </div>
         <button class="btn primary">Проверить сейчас</button>
         <button class="btn">Тестовое уведомление</button>
         <button class="btn">Открыть патчноуты</button>
@@ -240,15 +246,23 @@ document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>a
 const modal = document.getElementById('modal');
 const urlBtn = document.getElementById('urlBtn');
 const urlInput = document.getElementById('urlInput');
+const urlCheck = document.getElementById('urlCheck');
+let currentUrl = 'https://raw.githubusercontent.com/laminat128/dota-update-notifier/main/dota-events.json';
+function looksWorking(v){
+  return /^https?:\/\//i.test(v) && v.includes('dota-events.json');
+}
 urlBtn.addEventListener('click', ()=>{
-  urlInput.value = urlBtn.textContent.replace(/^Адрес JSON:\s*/, '');
+  urlInput.value = currentUrl;
   modal.style.display = 'flex';
   urlInput.focus();
 });
 document.getElementById('cancelBtn').addEventListener('click', ()=>modal.style.display='none');
 document.getElementById('saveBtn').addEventListener('click', ()=>{
   const v = urlInput.value.trim();
-  if (v) urlBtn.textContent = 'Адрес JSON: ' + v;
+  if (v){
+    currentUrl = v;
+    urlCheck.style.display = looksWorking(v) ? 'block' : 'none';
+  }
   modal.style.display = 'none';
 });
 modal.addEventListener('click', e=>{ if (e.target === modal) modal.style.display='none'; });

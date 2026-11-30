@@ -11,7 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.text.TextUtils
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -19,11 +19,15 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var urlButton: Button
+    private lateinit var urlCheck: TextView
     private val executor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,16 +63,27 @@ class MainActivity : Activity() {
         root.addView(status)
 
         urlButton = Button(this).apply {
-            text = "Адрес JSON: $currentUrl"
-            textSize = 12f
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
+            text = "Адрес JSON"
+            textSize = 14f
             isAllCaps = false
             setTextColor(color(TEXT))
             background = rounded(color(FIELD), color(BORDER))
             setOnClickListener { showUrlDialog(currentUrl()) }
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        root.addView(urlButton)
+        urlCheck = TextView(this).apply {
+            text = "✓"
+            textSize = 22f
+            setTextColor(color(OK))
+            setPadding(12, 0, 0, 0)
+            visibility = View.GONE
+        }
+        root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(urlButton)
+            addView(urlCheck)
+        })
 
         root.addView(space(16))
 
@@ -129,6 +144,7 @@ class MainActivity : Activity() {
         Notifications.ensureChannel(this)
         DotaScheduler.schedule(this)
         refreshStatus()
+        validateUrl(currentUrl)
         executor.execute {
             DotaChecker.check(this)
             runOnUiThread { refreshStatus() }
@@ -157,12 +173,44 @@ class MainActivity : Activity() {
                 } else {
                     getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
                         .edit().putString(Config.KEY_URL, value).apply()
-                    urlButton.text = "Адрес JSON: $value"
-                    toast("Адрес сохранён")
+                    validateUrl(value) { ok ->
+                        toast(if (ok) "Адрес сохранён и проверен" else "Адрес сохранён, но не отвечает")
+                    }
                 }
             }
             .setNegativeButton("Отмена", null)
             .show()
+    }
+
+    private fun validateUrl(url: String, onResult: ((Boolean) -> Unit)? = null) {
+        executor.execute {
+            val ok = isUrlWorking(url)
+            runOnUiThread {
+                urlCheck.visibility = if (ok) View.VISIBLE else View.GONE
+                onResult?.invoke(ok)
+            }
+        }
+    }
+
+    private fun isUrlWorking(url: String): Boolean {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = 8000
+            connection.readTimeout = 8000
+            connection.requestMethod = "GET"
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                false
+            } else {
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                JSONObject(body).has("events")
+            }
+        } catch (e: Exception) {
+            false
+        } finally {
+            connection?.disconnect()
+        }
     }
 
     private fun currentUrl(): String =
@@ -227,5 +275,6 @@ class MainActivity : Activity() {
         const val BUTTON = "#22262D"
         const val FIELD = "#11161D"
         const val BORDER = "#39424D"
+        const val OK = "#4CAF50"
     }
 }
