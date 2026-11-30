@@ -223,7 +223,7 @@ class MainActivity : Activity() {
         val last = prefs.getString(Config.KEY_LAST_TITLE, "") ?: ""
         val error = prefs.getString(Config.KEY_LAST_ERROR, "") ?: ""
         status.text = buildString {
-            append("Проверка каждые 15 минут, в том числе при выключенном ПК.\n\n")
+            append("Проверка каждые 5 минут, в том числе при выключенном ПК.\n\n")
             append("Последняя проверка: ${check.ifBlank { "ещё не было" }}\n")
             append("Последнее событие: ${last.ifBlank { "—" }}\n")
             if (error.isNotBlank()) append("Ошибка: $error\n")
