@@ -67,14 +67,17 @@ class MainActivity : Activity() {
             })
             addView(Button(this@MainActivity).apply {
                 text = "⚙"
-                textSize = 18f
+                textSize = 22f
                 isAllCaps = false
                 setTextColor(palette.text)
                 background = rounded(palette.field, palette.border)
+                setPadding(0, 0, 0, 0)
+                minWidth = 120
+                minHeight = 120
                 setOnClickListener {
                     startActivityForResult(Intent(this@MainActivity, SettingsActivity::class.java), 200)
                 }
-                layoutParams = LinearLayout.LayoutParams(110, 96)
+                layoutParams = LinearLayout.LayoutParams(120, 120).apply { marginStart = 16 }
             })
         })
         content.addView(space(24))

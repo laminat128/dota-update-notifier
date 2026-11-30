@@ -37,12 +37,15 @@ class HistoryActivity : Activity() {
 
         val back = Button(this).apply {
             text = "←"
-            textSize = 20f
+            textSize = 22f
             isAllCaps = false
             setTextColor(palette.text)
             background = rounded(palette.field, palette.border)
+            setPadding(0, 0, 0, 0)
+            minWidth = 120
+            minHeight = 120
             setOnClickListener { finish() }
-            layoutParams = LinearLayout.LayoutParams(110, 96)
+            layoutParams = LinearLayout.LayoutParams(120, 120).apply { marginEnd = 16 }
         }
         val title = TextView(this).apply {
             text = L10n.t(this@HistoryActivity, "history_title")
@@ -52,14 +55,17 @@ class HistoryActivity : Activity() {
         }
         val gear = Button(this).apply {
             text = "⚙"
-            textSize = 18f
+            textSize = 22f
             isAllCaps = false
             setTextColor(palette.text)
             background = rounded(palette.field, palette.border)
+            setPadding(0, 0, 0, 0)
+            minWidth = 120
+            minHeight = 120
             setOnClickListener {
                 startActivityForResult(Intent(this@HistoryActivity, SettingsActivity::class.java), 200)
             }
-            layoutParams = LinearLayout.LayoutParams(110, 96)
+            layoutParams = LinearLayout.LayoutParams(120, 120).apply { marginStart = 16 }
         }
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -84,21 +90,25 @@ class HistoryActivity : Activity() {
             })
         } else {
             val locale: Locale = L10n.locale(this)
-            val parse = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("ru"))
+            val parse = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ru"))
             val headerPattern = when (L10n.language(this)) {
                 "en" -> "d MMM yyyy"
                 "uk" -> "d MMM yyyy 'р.'"
                 else -> "d MMM yyyy 'г.'"
             }
             val headerFormat = SimpleDateFormat(headerPattern, locale)
-            val timeFormat = SimpleDateFormat("HH:mm", locale)
+            val timeFormat = SimpleDateFormat("HH:mm:ss", locale)
             var previousDay = ""
 
             for ((stamp, text) in records) {
-                val date: Date? = try {
-                    if (stamp.isBlank()) null else parse.parse(stamp)
+                val date: Date? = if (stamp.isBlank()) null else try {
+                    parse.parse(stamp)
                 } catch (e: Exception) {
-                    null
+                    try {
+                        SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("ru")).parse(stamp)
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
                 val day = if (date != null) headerFormat.format(date) else "—"
                 if (day != previousDay) {

@@ -113,5 +113,5 @@ object DotaChecker {
     }
 
     fun timestamp(): String =
-        SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("ru")).format(Date())
+        SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ru")).format(Date())
 }
