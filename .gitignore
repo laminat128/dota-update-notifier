@@ -1,0 +1,10 @@
+.venv/
+models/
+config.toml
+__pycache__/
+*.pyc
+*.part
+dota-android/.gradle/
+dota-android/app/build/
+*.apk
+*.zip
