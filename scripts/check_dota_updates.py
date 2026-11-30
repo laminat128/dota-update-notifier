@@ -237,14 +237,21 @@ def main() -> int:
         baseline = False
 
     current_hashes = {news_key(item): news_hash(item) for item in news}
+    changed_items = [
+        item for item in news
+        if known.get(news_key(item)) != current_hashes[news_key(item)]
+    ]
+    # Если источник вдруг расширил ленту (например, заработал Steam API), не шлём пачку старых новостей.
+    if len(changed_items) > 12:
+        print("Слишком много изменений за один запуск — обновляем точку отсчёта без рассылки.")
+        baseline = True
+
     new_events: list[dict] = []
     if state.get("initialized") and not baseline:
         existing_ids = {event.get("id") for event in events}
-        for item in news:
+        for item in changed_items:
             key = news_key(item)
             digest = current_hashes[key]
-            if known.get(key) == digest:
-                continue
             kind = classify(item)
             updated = key in known
             title = item["title"]
