@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import org.json.JSONObject
@@ -48,6 +49,7 @@ object Notifications {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         val pending = PendingIntent.getActivity(context, tag.hashCode(), open, flags)
+        val photo = BitmapFactory.decodeResource(context.resources, R.drawable.notification_photo)
 
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(context, Config.CHANNEL_ID)
@@ -57,9 +59,15 @@ object Notifications {
         }
         builder
             .setSmallIcon(R.drawable.ic_stat_dota)
+            .setLargeIcon(photo)
             .setContentTitle(title)
             .setContentText(text.ifBlank { "Нажмите, чтобы открыть подробности" })
-            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setStyle(
+                Notification.BigPictureStyle()
+                    .bigPicture(photo)
+                    .setBigContentTitle(title)
+                    .setSummaryText(text.ifBlank { "Нажмите, чтобы открыть подробности" }),
+            )
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
