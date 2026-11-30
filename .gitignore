@@ -9,3 +9,4 @@ dota-android/app/build/
 *.apk
 *.zip
 dota-android/local.properties
+dota-android/app/dotachecker.jks
