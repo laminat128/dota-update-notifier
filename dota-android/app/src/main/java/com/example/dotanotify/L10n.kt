@@ -23,6 +23,21 @@ object L10n {
     fun t(context: Context, key: String): String =
         words(language(context))[key] ?: words("ru")[key] ?: key
 
+    fun localizeStored(context: Context, text: String): String {
+        var out = text
+        val keys = listOf("no_updates", "check_error", "client_updated", "new_build")
+        for (key in keys) {
+            val target = t(context, key)
+            for (value in allValues(key)) {
+                if (value.isNotBlank() && out.contains(value)) out = out.replace(value, target)
+            }
+        }
+        return out
+    }
+
+    private fun allValues(key: String): List<String> =
+        listOfNotNull(RU[key], EN[key], UK[key]).distinct()
+
     private fun words(lang: String): Map<String, String> = when (lang) {
         "en" -> EN
         "uk" -> UK

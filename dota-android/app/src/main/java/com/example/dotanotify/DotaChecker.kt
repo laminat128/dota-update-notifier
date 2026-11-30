@@ -107,9 +107,13 @@ object DotaChecker {
         } catch (e: Exception) {
             JSONArray()
         }
-        array.put(0, JSONObject().put("time", time).put("title", title))
-        while (array.length() > MAX_HISTORY) array.remove(array.length() - 1)
-        prefs.edit().putString(Config.KEY_HISTORY, array.toString()).apply()
+        val next = JSONArray()
+        next.put(JSONObject().put("time", time).put("title", title))
+        for (i in 0 until array.length()) {
+            if (next.length() >= MAX_HISTORY) break
+            next.put(array.opt(i))
+        }
+        prefs.edit().putString(Config.KEY_HISTORY, next.toString()).apply()
     }
 
     fun timestamp(): String =

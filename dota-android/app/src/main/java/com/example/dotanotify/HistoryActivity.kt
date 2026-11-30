@@ -132,7 +132,7 @@ class HistoryActivity : Activity() {
                         layoutParams = LinearLayout.LayoutParams(120, LinearLayout.LayoutParams.WRAP_CONTENT)
                     })
                     addView(TextView(this@HistoryActivity).apply {
-                        this.text = text
+                        this.text = L10n.localizeStored(this@HistoryActivity, text)
                         textSize = 14f
                         setTextColor(if (isClientUpdate(text)) palette.gold else palette.text)
                         layoutParams = LinearLayout.LayoutParams(

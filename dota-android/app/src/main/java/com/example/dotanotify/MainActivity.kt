@@ -296,7 +296,7 @@ class MainActivity : Activity() {
     private fun refreshStatus() {
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
         val check = prefs.getString(Config.KEY_LAST_CHECK, "") ?: ""
-        val last = prefs.getString(Config.KEY_LAST_TITLE, "") ?: ""
+        val last = L10n.localizeStored(this, prefs.getString(Config.KEY_LAST_TITLE, "") ?: "")
         val error = prefs.getString(Config.KEY_LAST_ERROR, "") ?: ""
         status.text = buildString {
             append(L10n.t(this@MainActivity, "check_line")).append("\n\n")
