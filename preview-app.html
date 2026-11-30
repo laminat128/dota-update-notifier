@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Предпросмотр приложения «dotachecker 0.3»</title>
+<title>Предпросмотр приложения «dotachecker 0.4»</title>
 <style>
   :root{
     --screen-bg:#161616;
@@ -43,9 +43,11 @@
     position:absolute;top:12px;left:50%;transform:translateX(-50%);
     width:118px;height:26px;background:#0b0e13;border-radius:0 0 16px 16px;z-index:3
   }
-  .content{padding:48px 48px 48px;overflow:auto;flex:1}
+  .content{padding:48px 48px 96px;overflow:auto;flex:1}
   .title{font-size:22px;font-weight:500;margin:0 0 32px}
   .status{font-size:15px;margin:0 0 24px;white-space:pre-line}
+  .version{position:absolute;right:24px;bottom:18px;font-size:12px;color:var(--muted)}
+  .gold{color:#ffd700}
   .url-row{display:flex;align-items:center;gap:10px;margin-bottom:16px}
   .url-btn{
     flex:1;padding:12px 14px;
@@ -123,12 +125,13 @@
 </style>
 </head>
 <body>
-<h1>Как выглядит «dotachecker 0.3» на телефоне</h1>
+<h1>Как выглядит «dotachecker 0.4» на телефоне</h1>
 <p class="lead">
   Слева — экран из <code>MainActivity.kt</code>: тёмная тема <code>Theme.Material.NoActionBar</code>,
   цвета из присланной фотографии, отступы 48, размеры текста 22/15/12. Проверка каждые 5 минут:
   микро-патчи, новые и обновлённые ивенты и смена build ID. Кнопка «Адрес JSON» открывает
   диалог «Смените адрес»; зелёная галочка рядом означает, что ссылка отвечает и содержит JSON.
+  Кнопка «История событий» показывает предыдущие проверки; «Обновлён клиент» выделен золотым.
   Справа можно менять цвета и сразу видеть результат.
 </p>
 
@@ -141,16 +144,18 @@
         <h2 class="title">Обновления Dota 2</h2>
         <div class="status">Проверка Steam и JSON каждые 5 минут, в том числе при выключенном ПК.
 
-Последняя проверка: 30.11.2026 03:40
-Последнее событие: 7.42a Gameplay Patch</div>
+Последняя проверка: 30.11.2026 14:35</div>
+        <div class="status">Последнее событие: <span class="gold">Обновлён клиент Dota 2</span></div>
         <div class="url-row">
           <button class="url-btn" id="urlBtn">Адрес JSON</button>
           <span class="url-check" id="urlCheck" title="Адрес работает">✓</span>
         </div>
         <button class="btn primary">Проверить сейчас</button>
+        <button class="btn">История событий</button>
         <button class="btn">Тестовое уведомление</button>
         <button class="btn">Открыть патчноуты</button>
       </div>
+      <div class="version">v0.4</div>
     </div>
   </div>
 
@@ -179,7 +184,7 @@
         <div class="notif-row">
           <div class="notif-badge"><img src="notification-small-icon-preview.png" alt="иконка Pudge"></div>
           <div class="notif-body">
-            <div class="notif-app">dotachecker 0.3</div>
+            <div class="notif-app">dotachecker 0.4</div>
             <div class="notif-title">7.42a Gameplay Patch</div>
             <div class="notif-text">Нажмите, чтобы открыть подробности</div>
           </div>

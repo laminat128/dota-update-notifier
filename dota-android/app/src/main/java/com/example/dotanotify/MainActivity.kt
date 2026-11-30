@@ -11,10 +11,15 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -26,6 +31,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var lastEvent: TextView
     private lateinit var urlButton: Button
     private lateinit var urlCheck: TextView
     private val executor = Executors.newSingleThreadExecutor()
@@ -42,13 +48,13 @@ class MainActivity : Activity() {
         window.setBackgroundDrawable(ColorDrawable(color(BG)))
 
         val margin = 48
-        val root = LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(color(BG))
-            setPadding(margin, 48, margin, 48)
+            setPadding(margin, 48, margin, 130)
         }
 
-        root.addView(TextView(this).apply {
+        content.addView(TextView(this).apply {
             text = "Обновления Dota 2"
             textSize = 22f
             setTextColor(color(TEXT))
@@ -58,9 +64,16 @@ class MainActivity : Activity() {
         status = TextView(this).apply {
             textSize = 15f
             setTextColor(color(TEXT))
+            setPadding(0, 0, 0, 18)
+        }
+        content.addView(status)
+
+        lastEvent = TextView(this).apply {
+            textSize = 15f
+            setTextColor(color(TEXT))
             setPadding(0, 0, 0, 32)
         }
-        root.addView(status)
+        content.addView(lastEvent)
 
         urlButton = Button(this).apply {
             text = "Адрес JSON"
@@ -78,14 +91,14 @@ class MainActivity : Activity() {
             setPadding(12, 0, 0, 0)
             visibility = View.GONE
         }
-        root.addView(LinearLayout(this).apply {
+        content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
             addView(urlButton)
             addView(urlCheck)
         })
 
-        root.addView(space(16))
+        content.addView(space(16))
 
         val check = Button(this).apply {
             text = "Проверить сейчас"
@@ -105,9 +118,17 @@ class MainActivity : Activity() {
                 }
             }
         }
-        root.addView(check)
+        content.addView(check)
+        content.addView(space(12))
 
-        root.addView(Button(this).apply {
+        content.addView(Button(this).apply {
+            text = "История событий"
+            style(this)
+            setOnClickListener { showHistory() }
+        })
+        content.addView(space(12))
+
+        content.addView(Button(this).apply {
             text = "Тестовое уведомление"
             style(this)
             setOnClickListener {
@@ -116,7 +137,9 @@ class MainActivity : Activity() {
             }
         })
 
-        root.addView(Button(this).apply {
+        content.addView(space(12))
+
+        content.addView(Button(this).apply {
             text = "Открыть патчноуты"
             style(this)
             setOnClickListener {
@@ -127,7 +150,8 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            root.addView(Button(this).apply {
+            content.addView(space(12))
+            content.addView(Button(this).apply {
                 text = "Разрешить уведомления"
                 style(this)
                 setOnClickListener {
@@ -137,17 +161,36 @@ class MainActivity : Activity() {
         }
 
         if (!DotaScheduler.isIgnoringBatteryOptimizations(this)) {
-            root.addView(Button(this).apply {
+            content.addView(space(12))
+            content.addView(Button(this).apply {
                 text = "Не оптимизировать батарею"
                 style(this)
                 setOnClickListener { DotaScheduler.requestIgnoreBatteryOptimizations(this@MainActivity) }
             })
         }
 
-        setContentView(ScrollView(this).apply {
+        val scroller = ScrollView(this).apply {
             setBackgroundColor(color(BG))
-            addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        })
+            addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(color(BG))
+            addView(scroller, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ))
+            addView(TextView(this@MainActivity).apply {
+                text = "v${BuildConfig.VERSION_NAME}"
+                textSize = 12f
+                setTextColor(color(MUTED))
+            }, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.END,
+            ).apply { setMargins(0, 0, 24, 20) })
+        }
+        setContentView(root)
 
         Notifications.ensureChannel(this)
         DotaScheduler.schedule(this)
@@ -157,6 +200,35 @@ class MainActivity : Activity() {
             DotaChecker.check(this)
             runOnUiThread { refreshStatus() }
         }
+    }
+
+    private fun showHistory() {
+        val records = DotaChecker.history(this)
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 12, 24, 12)
+        }
+        if (records.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = "История пуста"
+                textSize = 15f
+                setTextColor(color(MUTED))
+            })
+        } else {
+            records.forEachIndexed { index, (time, title) ->
+                list.addView(TextView(this).apply {
+                    text = "${index + 1}. ${time.ifBlank { "—" }}\n$title"
+                    textSize = 14f
+                    setTextColor(if (isClientUpdate(title)) color(GOLD) else color(TEXT))
+                    setPadding(0, if (index == 0) 0 else 18, 0, 0)
+                })
+            }
+        }
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("История событий")
+            .setView(ScrollView(this).apply { addView(list) })
+            .setPositiveButton("Закрыть", null)
+            .show()
     }
 
     private fun showUrlDialog(current: String) {
@@ -233,10 +305,25 @@ class MainActivity : Activity() {
         status.text = buildString {
             append("Проверка Steam и JSON каждые 5 минут, в том числе при выключенном ПК.\n\n")
             append("Последняя проверка: ${check.ifBlank { "ещё не было" }}\n")
-            append("Последнее событие: ${last.ifBlank { "—" }}\n")
             if (error.isNotBlank()) append("Ошибка: $error\n")
         }
+        val value = last.ifBlank { "—" }
+        val text = "Последнее событие: $value"
+        val spannable = SpannableString(text)
+        if (isClientUpdate(value)) {
+            val start = text.indexOf(value)
+            spannable.setSpan(
+                ForegroundColorSpan(color(GOLD)),
+                start,
+                text.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        lastEvent.text = spannable
     }
+
+    private fun isClientUpdate(title: String): Boolean =
+        Regex("Обновл[её]н клиент", RegexOption.IGNORE_CASE).containsMatchIn(title)
 
     private fun style(button: Button, primary: Boolean = false) {
         button.isAllCaps = false
@@ -256,7 +343,7 @@ class MainActivity : Activity() {
             if (stroke != null) setStroke(2, stroke)
         }
 
-    private fun space(height: Int) = android.view.View(this).apply {
+    private fun space(height: Int) = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             height,
@@ -284,5 +371,6 @@ class MainActivity : Activity() {
         const val FIELD = "#11161D"
         const val BORDER = "#39424D"
         const val OK = "#4CAF50"
+        const val GOLD = "#FFD700"
     }
 }

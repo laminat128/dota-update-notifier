@@ -1,6 +1,8 @@
 package com.example.dotanotify
 
 import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -9,6 +11,8 @@ import java.util.Locale
 data class CheckResult(val count: Int, val error: String?, val checkedAt: String)
 
 object DotaChecker {
+    private const val MAX_HISTORY = 100
+
     fun check(context: Context): CheckResult {
         val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
         val checkedAt = timestamp()
@@ -58,18 +62,58 @@ object DotaChecker {
             }
         }
 
-        val newest = candidates.firstOrNull()
+        val errorText = errors.joinToString("; ")
+        val newStatus = when {
+            fresh.isNotEmpty() -> fresh.joinToString("; ") { it.optString("title") }
+            errorText.isNotBlank() -> "Ошибка проверки"
+            else -> "Обновлений нет"
+        }
+
+        // Предыдущее состояние уходит в историю перед записью нового.
+        val previousTitle = prefs.getString(Config.KEY_LAST_TITLE, "") ?: ""
+        val previousCheck = prefs.getString(Config.KEY_LAST_CHECK, "") ?: ""
+        if (!firstRun && previousTitle.isNotBlank()) {
+            pushHistory(prefs, previousCheck, previousTitle)
+        }
+
         prefs.edit()
             .putBoolean(Config.KEY_INITIALIZED, true)
             .putStringSet(Config.KEY_SEEN_IDS, seen)
-            .putString(Config.KEY_LAST_ID, newest?.optString("id") ?: "")
-            .putString(Config.KEY_LAST_TITLE, newest?.optString("title") ?: "")
+            .putString(Config.KEY_LAST_ID, fresh.firstOrNull()?.optString("id")
+                ?: prefs.getString(Config.KEY_LAST_ID, "") ?: "")
+            .putString(Config.KEY_LAST_TITLE, newStatus)
             .putString(Config.KEY_LAST_CHECK, checkedAt)
-            .putString(Config.KEY_LAST_ERROR, errors.joinToString("; "))
+            .putString(Config.KEY_LAST_ERROR, errorText)
             .apply()
 
         fresh.forEach { Notifications.show(context, it) }
-        return CheckResult(fresh.size, errors.joinToString("; ").ifBlank { null }, checkedAt)
+        return CheckResult(fresh.size, errorText.ifBlank { null }, checkedAt)
+    }
+
+    fun history(context: Context): List<Pair<String, String>> {
+        val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
+        val array = try {
+            JSONArray(prefs.getString(Config.KEY_HISTORY, "[]") ?: "[]")
+        } catch (e: Exception) {
+            JSONArray()
+        }
+        val result = mutableListOf<Pair<String, String>>()
+        for (i in 0 until array.length()) {
+            val node = array.optJSONObject(i) ?: continue
+            result += (node.optString("time") to node.optString("title"))
+        }
+        return result
+    }
+
+    private fun pushHistory(prefs: SharedPreferences, time: String, title: String) {
+        val array = try {
+            JSONArray(prefs.getString(Config.KEY_HISTORY, "[]") ?: "[]")
+        } catch (e: Exception) {
+            JSONArray()
+        }
+        array.put(0, JSONObject().put("time", time).put("title", title))
+        while (array.length() > MAX_HISTORY) array.remove(array.length() - 1)
+        prefs.edit().putString(Config.KEY_HISTORY, array.toString()).apply()
     }
 
     fun timestamp(): String =
