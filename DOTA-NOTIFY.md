@@ -4,6 +4,10 @@
 Android-приложение читает маленький JSON и показывает уведомление. Ваш компьютер
 в этом участия не принимает — может быть выключен.
 
+**Готовый репозиторий:** https://github.com/laminat128/dota-update-notifier  
+**Адрес JSON:** https://raw.githubusercontent.com/laminat128/dota-update-notifier/main/dota-events.json  
+**Готовый APK:** https://github.com/laminat128/dota-update-notifier/releases/download/dota-apk-latest/dota-update-notifier.apk
+
 ```
 Steam RSS + Steam Web API + build ID клиента (570)
                   ↓  каждые 15 минут, GitHub Actions
@@ -23,18 +27,14 @@ Steam RSS + Steam Web API + build ID клиента (570)
 
 ## Запуск «сервера»
 
-1. Создайте **публичный** репозиторий на GitHub и залейте туда этот проект
-   (включая папки `.github/`, `scripts/`, `dota-android/` и файлы
-   `dota-state.json`, `dota-events.json`). Репозиторий должен быть публичным:
-   телефон читает JSON по прямой ссылке без авторизации. Если нужен приватный
-   репозиторий — скажите, сделаю вариант с токеном доступа.
-2. В репозитории: **Settings → Actions → General → Workflow permissions** —
-   включите **Read and write permissions** (иначе workflow не сможет сохранить
-   events-файл). Коммит от имени `github-actions[bot]` разрешён по умолчанию.
-3. Откройте **Actions → Проверка обновлений Dota 2 → Run workflow** один раз
-   вручную: он запомнит текущий патч и сборку как точку отсчёта.
-4. Дальше он запускается сам каждые 15 минут. При получении обновления коммитит
-   `dota-events.json`; тихие запуски ничего не коммитят.
+1. Репозиторий уже создан и публичен: https://github.com/laminat128/dota-update-notifier.
+   Все нужные файлы (`.github/`, `scripts/`, `dota-android/`, `dota-state.json`,
+   `dota-events.json`) уже залиты в ветку `main`.
+2. Разрешение на запись workflow уже включено: проверка запускалась вручную и
+   завершилась успешно.
+3. Первый запуск уже выполнен — он запомнил текущий патч и сборку как точку отсчёта.
+4. Дальше workflow запускается сам каждые 15 минут. При получении обновления
+   коммитит `dota-events.json`; тихие запуски ничего не коммитят.
 
 Проверить вручную без GitHub:
 
@@ -45,25 +45,27 @@ cat dota-events.json
 
 ## APK
 
-Готовый файл уже лежит в корне: `Dota-Update-Notifier.apk`. Если хотите
-пересобрать — **Actions → Сборка APK уведомлений о Dota 2 → Run workflow**,
-затем скачайте APK из артефакта запуска или из релиза `dota-apk-latest`
-(постоянная ссылка вида
-`https://github.com/<вы>/<репозиторий>/releases/download/dota-apk-latest/dota-update-notifier.apk`).
+Готовый файл лежит в корне: `Dota-Update-Notifier.apk` (809 КБ, собран
+GitHub Actions с уже вшитым рабочим адресом JSON). Постоянная ссылка на него:
+https://github.com/laminat128/dota-update-notifier/releases/download/dota-apk-latest/dota-update-notifier.apk
 
-Установка: скопируйте APK на телефон, разрешите установку из неизвестных
-источников, откройте.
+Telegram блокирует `.apk` и может писать «empty and can't be sent». Для Telegram
+сделана копия `Dota-Update-Notifier.zip` — это тот же файл побайтово. Отправьте
+`.zip`, на телефоне переименуйте обратно в `.apk` и установите.
+
+Установка: разрешите установку из неизвестных источников, откройте `.apk`.
+Если хотите пересобрать — **Actions → Сборка APK уведомлений о Dota 2 → Run workflow**.
 
 ### Настройка приложения
 
 1. На первом экране нажмите **«Разрешить уведомления»** (Android 13+), если
    кнопка есть.
-2. В поле «Адрес JSON» укажите:
+2. В поле «Адрес JSON» уже вшит правильный адрес:
    ```
-   https://raw.githubusercontent.com/<ВАС>/<РЕПОЗИТОРИЙ>/main/dota-events.json
+   https://raw.githubusercontent.com/laminat128/dota-update-notifier/main/dota-events.json
    ```
-   (ветка — та, в которую пушите; если не `main`, замените `main`.)
-   Если APK собран через GitHub Actions, нужный адрес уже вшит при сборке.
+   Если вы пересобрали APK локально или используете старую версию — вставьте
+   эту же ссылку вручную и нажмите «Сохранить адрес».
 3. **«Сохранить адрес»** → **«Проверить сейчас»** → **«Тестовое уведомление»**,
    чтобы убедиться, что уведомления приходят.
 
