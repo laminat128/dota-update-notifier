@@ -104,7 +104,8 @@ class HistoryActivity : Activity() {
             val timeFormat = SimpleDateFormat("HH:mm:ss", locale)
             var previousDay = ""
 
-            for ((stamp, text) in records) {
+            for (record in records) {
+                val stamp = record.time
                 val date: Date? = if (stamp.isBlank()) null else try {
                     parse.parse(stamp)
                 } catch (e: Exception) {
@@ -125,9 +126,12 @@ class HistoryActivity : Activity() {
                     previousDay = day
                 }
                 val time = if (date != null) timeFormat.format(date) else stamp
+                val titleText = L10n.localizeStored(this, record.title)
+                val detailsText = L10n.localizeStored(this, record.details)
+                val clientUpdate = isClientUpdate(record.title)
                 list.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
+                    gravity = Gravity.TOP
                     setPadding(0, 0, 0, dp(12))
                     addView(TextView(this@HistoryActivity).apply {
                         this.text = time
@@ -135,15 +139,26 @@ class HistoryActivity : Activity() {
                         setTextColor(palette.muted)
                         layoutParams = LinearLayout.LayoutParams(dp(72), LinearLayout.LayoutParams.WRAP_CONTENT)
                     })
-                    addView(TextView(this@HistoryActivity).apply {
-                        this.text = L10n.localizeStored(this@HistoryActivity, text)
-                        textSize = 14f
-                        setTextColor(if (isClientUpdate(text)) palette.gold else palette.text)
+                    addView(LinearLayout(this@HistoryActivity).apply {
+                        orientation = LinearLayout.VERTICAL
                         layoutParams = LinearLayout.LayoutParams(
                             0,
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             1f,
                         )
+                        addView(TextView(this@HistoryActivity).apply {
+                            this.text = titleText
+                            textSize = 14f
+                            setTextColor(if (clientUpdate) palette.gold else palette.text)
+                        })
+                        if (detailsText.isNotBlank()) {
+                            addView(TextView(this@HistoryActivity).apply {
+                                this.text = detailsText
+                                textSize = 13f
+                                setTextColor(if (clientUpdate) palette.gold else palette.muted)
+                                setPadding(0, dp(2), 0, 0)
+                            })
+                        }
                     })
                 })
             }

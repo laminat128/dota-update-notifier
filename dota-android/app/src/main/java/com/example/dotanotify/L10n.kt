@@ -20,8 +20,10 @@ object L10n {
         else -> Locale("ru", "RU")
     }
 
-    fun t(context: Context, key: String): String =
-        words(language(context))[key] ?: words("ru")[key] ?: key
+    fun t(context: Context, key: String, vararg args: Any): String {
+        val template = words(language(context))[key] ?: words("ru")[key] ?: key
+        return if (args.isEmpty()) template else String.format(locale(context), template, *args)
+    }
 
     fun localizeStored(context: Context, text: String): String {
         var out = text
@@ -96,7 +98,9 @@ object L10n {
         "test_text" to "Так будет выглядеть уведомление о новом патче Dota 2.",
         "open_details" to "Нажмите, чтобы открыть подробности",
         "client_updated" to "Обновлён клиент Dota 2",
+        "client_updated_details" to "Что обновилось: сборка %1$s → %2$s, ветка %3$s, собрана %4$s.",
         "new_build" to "Новая сборка",
+        "unknown_date" to "дата неизвестна",
         "event_updated" to "Обновлён ивент",
         "patch_updated" to "Обновлён патч",
         "news_updated" to "Обновлена новость",
@@ -165,7 +169,9 @@ object L10n {
         "test_text" to "This is how a new Dota 2 patch notification looks.",
         "open_details" to "Tap to open details",
         "client_updated" to "Dota 2 client updated",
+        "client_updated_details" to "What changed: build %1$s → %2$s, branch %3$s, built %4$s.",
         "new_build" to "New build",
+        "unknown_date" to "date unknown",
         "event_updated" to "Updated event",
         "patch_updated" to "Updated patch",
         "news_updated" to "Updated news",
@@ -234,7 +240,9 @@ object L10n {
         "test_text" to "Так виглядатиме сповіщення про новий патч Dota 2.",
         "open_details" to "Натисніть, щоб відкрити деталі",
         "client_updated" to "Клієнт Dota 2 оновлено",
+        "client_updated_details" to "Що оновилося: збірка %1$s → %2$s, гілка %3$s, зібрана %4$s.",
         "new_build" to "Нова збірка",
+        "unknown_date" to "дата невідома",
         "event_updated" to "Оновлено подію",
         "patch_updated" to "Оновлено патч",
         "news_updated" to "Оновлено новину",

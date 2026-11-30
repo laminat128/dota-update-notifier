@@ -15,17 +15,26 @@ data class SteamNews(
     val text: String,
 )
 
+data class BuildInfo(
+    val buildId: String,
+    val time: Long,
+    val branch: String,
+)
+
 object DotaApi {
     fun fetchEvents(sourceUrl: String): JSONArray {
         val body = get(sourceUrl, 15_000)
         return JSONObject(body).optJSONArray("events") ?: JSONArray()
     }
 
-    fun fetchBuild(): Pair<String, Long> {
+    fun fetchBuild(): BuildInfo {
         val json = JSONObject(get(Config.BUILD_URL, 15_000))
+        val branchName = "public"
         val branch = json.getJSONObject("data").getJSONObject("570")
-            .getJSONObject("depots").getJSONObject("branches").getJSONObject("public")
-        return branch.getString("buildid") to branch.optLong("timebuildupdated", 0L)
+            .getJSONObject("depots").getJSONObject("branches").getJSONObject(branchName)
+        val time = branch.optLong("timebuildupdated", 0L)
+            .takeIf { it > 0L } ?: branch.optLong("timeupdated", 0L)
+        return BuildInfo(branch.getString("buildid"), time, branchName)
     }
 
     fun fetchNews(): List<SteamNews> {
@@ -58,7 +67,7 @@ object DotaApi {
         val connection = URL(target).openConnection() as HttpURLConnection
         connection.connectTimeout = timeout
         connection.readTimeout = timeout
-        connection.setRequestProperty("User-Agent", "DotaUpdater/1.4.0 (Android)")
+        connection.setRequestProperty("User-Agent", "DotaUpdater/1.5.0 (Android)")
         connection.setRequestProperty("Accept", "application/json, text/xml, */*")
         connection.setRequestProperty("Cache-Control", "no-cache")
         return try {

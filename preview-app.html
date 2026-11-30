@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Предпросмотр приложения «DotaUpdater 1.4.0»</title>
+<title>Предпросмотр приложения «DotaUpdater 1.5.0»</title>
 <style>
   :root{
     --screen-bg:#161616;
@@ -58,6 +58,8 @@
   .hist-row{display:flex;gap:10px;padding:0 0 18px;font-size:14px}
   .hist-time{width:66px;color:var(--muted);font-size:13px}
   .hist-text{flex:1}
+  .hist-details{font-size:13px;color:#b9c7d6;margin-top:4px}
+  .hist-details.gold{color:#ffd700}
   .main-head{display:flex;align-items:center;gap:12px;margin:0 0 32px}
   .main-head .title{margin:0;flex:1}
   .gear{
@@ -141,14 +143,15 @@
 </style>
 </head>
 <body>
-<h1>Как выглядит «DotaUpdater 1.4.0» на телефоне</h1>
+<h1>Как выглядит «DotaUpdater 1.5.0» на телефоне</h1>
 <p class="lead">
   Слева — экран из <code>MainActivity.kt</code>: тёмная тема <code>Theme.Material.NoActionBar</code>,
   цвета из присланной фотографии, отступы 48, размеры текста 22/15/12. Проверка каждые 5 минут:
   микро-патчи, новые и обновлённые ивенты и смена build ID. Кнопка «Адрес JSON» открывает
   диалог «Смените адрес»; зелёная галочка рядом означает, что ссылка отвечает и содержит JSON.
   Кнопка «История событий» открывает отдельный экран в цветах DotaUpdater: даты, время,
-  результат каждой проверки; «Обновлён клиент» выделен золотым. Шестерёнка открывает
+  результат каждой проверки; «Обновлён клиент» выделен золотым и сопровождается деталями
+  (с какой сборки на какую, ветка и дата сборки). Шестерёнка открывает
   настройки языка (RU/EN/UK) и темы (тёмная/светлая). Справа можно менять цвета
   и сразу видеть результат.
 </p>
@@ -166,7 +169,7 @@
         <div class="status">Проверка Steam и JSON каждые 5 минут, в том числе при выключенном ПК.
 
 Последняя проверка: 30.11.2026 14:35</div>
-        <div class="status">Последнее событие: <span class="gold">Обновлён клиент Dota 2</span></div>
+        <div class="status">Последнее событие: <span class="gold">Обновлён клиент Dota 2</span><br><span class="gold" style="font-size:13px">Что обновилось: сборка 15799999 → 15801234, ветка public, собрана 1 дек. 2026 14:35.</span></div>
         <div class="url-row">
           <button class="url-btn" id="urlBtn">Адрес JSON</button>
           <span class="url-check" id="urlCheck" title="Адрес работает">✓</span>
@@ -176,7 +179,7 @@
         <button class="btn">Тестовое уведомление</button>
         <button class="btn">Открыть патчноуты</button>
       </div>
-      <div class="version">v1.4.0</div>
+      <div class="version">v1.5.0</div>
     </div>
   </div>
 
@@ -190,15 +193,15 @@
       </div>
       <div class="hist-content">
         <div class="hist-date">30 нояб. 2026 г.</div>
-        <div class="hist-row"><div class="hist-time">14:35</div><div class="hist-text gold">Обновлён клиент Dota 2</div></div>
+        <div class="hist-row"><div class="hist-time">14:35</div><div class="hist-text gold">Обновлён клиент Dota 2<div class="hist-details gold">Что обновилось: сборка 15799999 → 15801234, ветка public, собрана 1 дек. 2026 14:35.</div></div></div>
         <div class="hist-row"><div class="hist-time">14:30</div><div class="hist-text">Обновлений нет</div></div>
         <div class="hist-row"><div class="hist-time">14:25</div><div class="hist-text">7.42a Gameplay Patch</div></div>
         <div class="hist-date">29 нояб. 2026 г.</div>
         <div class="hist-row"><div class="hist-time">23:10</div><div class="hist-text">Обновлений нет</div></div>
-        <div class="hist-row"><div class="hist-time">22:05</div><div class="hist-text gold">Обновлён клиент Dota 2</div></div>
+        <div class="hist-row"><div class="hist-time">22:05</div><div class="hist-text gold">Обновлён клиент Dota 2<div class="hist-details gold">Что обновилось: сборка 15798765 → 15799999, ветка public, собрана 29 нояб. 2026 22:04.</div></div></div>
         <div class="hist-row"><div class="hist-time">21:40</div><div class="hist-text">Обновлений нет</div></div>
       </div>
-      <div class="version">v1.4.0</div>
+      <div class="version">v1.5.0</div>
     </div>
   </div>
 
@@ -219,7 +222,7 @@
         <button class="btn">Тёмная</button>
         <button class="btn primary">Светлая</button>
       </div>
-      <div class="version">v1.4.0</div>
+      <div class="version">v1.5.0</div>
     </div>
   </div>
 
@@ -248,9 +251,9 @@
         <div class="notif-row">
           <div class="notif-badge"><img src="notification-small-icon-preview.png" alt="иконка Pudge"></div>
           <div class="notif-body">
-            <div class="notif-app">DotaUpdater 1.4.0</div>
-            <div class="notif-title">7.42a Gameplay Patch</div>
-            <div class="notif-text">Нажмите, чтобы открыть подробности</div>
+            <div class="notif-app">DotaUpdater 1.5.0</div>
+            <div class="notif-title">Обновлён клиент Dota 2</div>
+            <div class="notif-text">Что обновилось: сборка 15799999 → 15801234, ветка public, собрана 1 дек. 2026 14:35.</div>
           </div>
           <img class="notif-photo" src="notification-photo-preview.png" alt="фото в уведомлении">
         </div>

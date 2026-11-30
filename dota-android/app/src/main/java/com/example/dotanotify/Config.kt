@@ -16,6 +16,7 @@ object Config {
     const val KEY_BACKGROUND_SERVICE = "background_service"
     const val KEY_LAST_ERROR = "last_error"
     const val KEY_LAST_TITLE = "last_title"
+    const val KEY_LAST_DETAILS = "last_details"
     const val KEY_HISTORY = "event_history"
     const val KEY_LANGUAGE = "language"
     const val KEY_THEME = "theme"

@@ -12,7 +12,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
@@ -339,6 +339,7 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
         val check = prefs.getString(Config.KEY_LAST_CHECK, "") ?: ""
         val last = L10n.localizeStored(this, prefs.getString(Config.KEY_LAST_TITLE, "") ?: "")
+        val details = L10n.localizeStored(this, prefs.getString(Config.KEY_LAST_DETAILS, "") ?: "")
         val error = prefs.getString(Config.KEY_LAST_ERROR, "") ?: ""
         val localizedError = L10n.localizeStored(this, error)
         status.text = buildString {
@@ -350,14 +351,26 @@ class MainActivity : Activity() {
             if (localizedError.isNotBlank() && localizedError != last) append("$localizedError\n")
         }
         val value = last.ifBlank { "—" }
-        val text = "${L10n.t(this, "last_event")}: $value"
-        val spannable = SpannableString(text)
-        if (isClientUpdate(value)) {
-            val start = text.indexOf(value)
+        val clientUpdate = isClientUpdate(value)
+        val spannable = SpannableStringBuilder()
+        val titleText = "${L10n.t(this, "last_event")}: $value"
+        spannable.append(titleText)
+        if (clientUpdate) {
             spannable.setSpan(
                 ForegroundColorSpan(palette.gold),
+                titleText.length - value.length,
+                titleText.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        if (details.isNotBlank()) {
+            spannable.append("\n")
+            val start = spannable.length
+            spannable.append(details)
+            spannable.setSpan(
+                ForegroundColorSpan(if (clientUpdate) palette.gold else palette.muted),
                 start,
-                text.length,
+                spannable.length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
         }

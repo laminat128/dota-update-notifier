@@ -13,6 +13,8 @@ import java.util.Locale
 
 data class CheckResult(val count: Int, val error: String?, val checkedAt: String)
 
+data class HistoryRecord(val time: String, val title: String, val details: String)
+
 object DotaChecker {
     private const val MAX_HISTORY = 100
 
@@ -38,6 +40,7 @@ object DotaChecker {
             pushHistory(prefs, checkedAt, errorText)
             prefs.edit()
                 .putString(Config.KEY_LAST_TITLE, errorText)
+                .putString(Config.KEY_LAST_DETAILS, "")
                 .putString(Config.KEY_LAST_CHECK, checkedAt)
                 .putString(Config.KEY_LAST_ERROR, errorText)
                 .apply()
@@ -101,9 +104,15 @@ object DotaChecker {
             displayError.isNotBlank() -> displayError
             else -> L10n.t(context, "no_updates")
         }
+        // Подробности показываем для смены клиента: «сборка 123 → 124, ветка public».
+        // У новостей заголовок уже описывает событие, поэтому текст в историю не дублируем.
+        val freshDetails = fresh
+            .filter { it.optString("type") == "build" }
+            .mapNotNull { it.optString("text").trim().takeIf { text -> text.isNotBlank() } }
+            .joinToString("\n")
 
         // Каждая проверка — отдельная запись в истории, даже если обновлений нет.
-        pushHistory(prefs, checkedAt, newStatus.ifBlank { L10n.t(context, "no_updates") })
+        pushHistory(prefs, checkedAt, newStatus.ifBlank { L10n.t(context, "no_updates") }, freshDetails)
 
         prefs.edit()
             .putBoolean(Config.KEY_INITIALIZED, true)
@@ -111,6 +120,7 @@ object DotaChecker {
             .putString(Config.KEY_LAST_ID, fresh.firstOrNull()?.optString("id")
                 ?: prefs.getString(Config.KEY_LAST_ID, "") ?: "")
             .putString(Config.KEY_LAST_TITLE, newStatus)
+            .putString(Config.KEY_LAST_DETAILS, freshDetails)
             .putString(Config.KEY_LAST_CHECK, checkedAt)
             .putString(Config.KEY_LAST_ERROR, if (displayError.isNotBlank()) displayError else "")
             .apply()
@@ -119,29 +129,38 @@ object DotaChecker {
         return CheckResult(fresh.size, displayError.ifBlank { null }, checkedAt)
     }
 
-    fun history(context: Context): List<Pair<String, String>> {
+    fun history(context: Context): List<HistoryRecord> {
         val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
         val array = try {
             JSONArray(prefs.getString(Config.KEY_HISTORY, "[]") ?: "[]")
         } catch (e: Exception) {
             JSONArray()
         }
-        val result = mutableListOf<Pair<String, String>>()
+        val result = mutableListOf<HistoryRecord>()
         for (i in 0 until array.length()) {
             val node = array.optJSONObject(i) ?: continue
-            result += (node.optString("time") to node.optString("title"))
+            result += HistoryRecord(
+                time = node.optString("time"),
+                title = node.optString("title"),
+                details = node.optString("text"),
+            )
         }
         return result
     }
 
-    private fun pushHistory(prefs: SharedPreferences, time: String, title: String) {
+    private fun pushHistory(
+        prefs: SharedPreferences,
+        time: String,
+        title: String,
+        details: String = "",
+    ) {
         val array = try {
             JSONArray(prefs.getString(Config.KEY_HISTORY, "[]") ?: "[]")
         } catch (e: Exception) {
             JSONArray()
         }
         val next = JSONArray()
-        next.put(JSONObject().put("time", time).put("title", title))
+        next.put(JSONObject().put("time", time).put("title", title).put("text", details))
         for (i in 0 until array.length()) {
             if (next.length() >= MAX_HISTORY) break
             next.put(array.opt(i))

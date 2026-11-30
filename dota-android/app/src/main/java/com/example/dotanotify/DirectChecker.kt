@@ -3,6 +3,8 @@ package com.example.dotanotify
 import android.content.Context
 import org.json.JSONObject
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
 
 data class DirectResult(
     val events: List<JSONObject>,
@@ -27,15 +29,14 @@ object DirectChecker {
         val state = parse(stored)
         val errors = mutableListOf<String>()
 
-        var buildId: String? = null
-        var buildTime = 0L
+        var build: BuildInfo? = null
         try {
-            val (id, time) = DotaApi.fetchBuild()
-            buildId = id
-            buildTime = time
+            build = DotaApi.fetchBuild()
         } catch (e: Exception) {
             errors += "build ID: ${e.javaClass.simpleName}: ${e.message}"
         }
+        val buildId = build?.buildId
+        val buildTime = build?.time ?: 0L
 
         val news = try {
             DotaApi.fetchNews()
@@ -85,12 +86,23 @@ object DirectChecker {
                 }
             }
 
-            if (state.buildId != null && buildId != null && buildId != state.buildId) {
+            val previousBuildId = state.buildId
+            if (previousBuildId != null && buildId != null && buildId != previousBuildId) {
+                // Пишем не только «клиент обновлён», но и конкретные детали:
+                // какая сборка сменилась, на какой ветке и когда она собрана.
+                val details = L10n.t(
+                    context,
+                    "client_updated_details",
+                    previousBuildId,
+                    buildId,
+                    build?.branch ?: "public",
+                    formatBuildTime(context, buildTime),
+                )
                 fresh += event(
                     "build-$buildId-$buildTime",
                     "build",
                     L10n.t(context, "client_updated"),
-                    "${L10n.t(context, "new_build")} $buildId.",
+                    details,
                     Config.PATCHES_URL,
                     buildTime,
                     buildId,
@@ -142,6 +154,11 @@ object DirectChecker {
         } catch (e: Exception) {
             State(false, null, emptyMap())
         }
+    }
+
+    private fun formatBuildTime(context: Context, time: Long): String {
+        if (time <= 0L) return L10n.t(context, "unknown_date")
+        return SimpleDateFormat("d MMM yyyy HH:mm", L10n.locale(context)).format(Date(time))
     }
 
     private fun key(item: SteamNews): String {
