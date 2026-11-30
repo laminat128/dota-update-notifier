@@ -12,11 +12,13 @@ class DotaJobService : JobService() {
     override fun onStartJob(params: JobParameters?): Boolean {
         executor.execute {
             try {
-                DotaChecker.check(this)
+                DotaChecker.check(this, 60_000L)
             } catch (e: Exception) {
                 // Фоновая проверка не должна ронять приложение.
             } finally {
-                DotaScheduler.scheduleNext(this@DotaJobService)
+                // Старые версии планировали этот job через JobScheduler.
+                // Поддерживаем его как резервный путь и больше не перепланируем.
+                DotaScheduler.schedulePeriodicWork(this@DotaJobService)
                 DotaScheduler.scheduleAlarm(this@DotaJobService)
                 Handler(Looper.getMainLooper()).post { jobFinished(params, false) }
             }

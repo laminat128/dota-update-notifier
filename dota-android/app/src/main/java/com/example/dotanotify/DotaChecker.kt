@@ -16,8 +16,22 @@ data class CheckResult(val count: Int, val error: String?, val checkedAt: String
 object DotaChecker {
     private const val MAX_HISTORY = 100
 
-    fun check(context: Context): CheckResult {
+    /**
+     * [minIntervalMs] > 0 используется для фоновых проверок: если проверка
+     * уже была только что (например, сработали и будильник, и WorkManager),
+     * повторная запись в историю не создаётся.
+     */
+    @Synchronized
+    fun check(context: Context, minIntervalMs: Long = 0L): CheckResult {
         val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
+        val nowMs = System.currentTimeMillis()
+        if (minIntervalMs > 0) {
+            val lastMs = prefs.getLong(Config.KEY_LAST_CHECK_MS, 0L)
+            if (nowMs - lastMs in 0 until minIntervalMs) {
+                return CheckResult(0, null, timestamp())
+            }
+        }
+        prefs.edit().putLong(Config.KEY_LAST_CHECK_MS, nowMs).apply()
         val checkedAt = timestamp()
         if (!hasInternet(context)) {
             val errorText = L10n.t(context, "no_internet")

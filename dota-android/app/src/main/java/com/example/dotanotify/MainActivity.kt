@@ -223,6 +223,7 @@ class MainActivity : Activity() {
 
         Notifications.ensureChannel(this)
         DotaScheduler.schedule(this)
+        maybeAskBackgroundWork()
         refreshStatus()
         validateUrl(currentUrl)
         executor.execute {
@@ -313,6 +314,26 @@ class MainActivity : Activity() {
         getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
             .getString(Config.KEY_URL, BuildConfig.EVENTS_URL) ?: BuildConfig.EVENTS_URL
 
+    /**
+     * Один раз при первом запуске просим исключить приложение из оптимизации
+     * батареи. Без этого Android и особенно прошивки Xiaomi/Samsung/Huawei
+     * могут вообще не запускать фоновые проверки, пока приложение открыто.
+     */
+    private fun maybeAskBackgroundWork() {
+        val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+        if (prefs.getBoolean(Config.KEY_BATTERY_ASKED, false)) return
+        if (DotaScheduler.isIgnoringBatteryOptimizations(this)) return
+        prefs.edit().putBoolean(Config.KEY_BATTERY_ASKED, true).apply()
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(L10n.t(this, "battery_title"))
+            .setMessage(L10n.t(this, "battery_message"))
+            .setPositiveButton(L10n.t(this, "allow")) { _, _ ->
+                DotaScheduler.requestIgnoreBatteryOptimizations(this)
+            }
+            .setNegativeButton(L10n.t(this, "later"), null)
+            .show()
+    }
+
     private fun refreshStatus() {
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
         val check = prefs.getString(Config.KEY_LAST_CHECK, "") ?: ""
@@ -322,6 +343,9 @@ class MainActivity : Activity() {
         status.text = buildString {
             append(L10n.t(this@MainActivity, "check_line")).append("\n\n")
             append("${L10n.t(this@MainActivity, "last_check")}: ").append(check.ifBlank { L10n.t(this@MainActivity, "never") }).append("\n")
+            if (!DotaScheduler.isIgnoringBatteryOptimizations(this@MainActivity)) {
+                append("⚠ ").append(L10n.t(this@MainActivity, "background_warning")).append("\n")
+            }
             if (localizedError.isNotBlank() && localizedError != last) append("$localizedError\n")
         }
         val value = last.ifBlank { "—" }

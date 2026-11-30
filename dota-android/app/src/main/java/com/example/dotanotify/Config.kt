@@ -11,6 +11,8 @@ object Config {
     const val KEY_SEEN_IDS = "seen_event_ids"
     const val KEY_DIRECT_STATE = "direct_state"
     const val KEY_LAST_CHECK = "last_check"
+    const val KEY_LAST_CHECK_MS = "last_check_ms"
+    const val KEY_BATTERY_ASKED = "battery_asked"
     const val KEY_LAST_ERROR = "last_error"
     const val KEY_LAST_TITLE = "last_title"
     const val KEY_HISTORY = "event_history"
