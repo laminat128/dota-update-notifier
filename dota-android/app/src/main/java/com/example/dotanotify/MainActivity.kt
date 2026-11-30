@@ -223,6 +223,7 @@ class MainActivity : Activity() {
 
         Notifications.ensureChannel(this)
         DotaScheduler.schedule(this)
+        DotaScheduler.startBackgroundService(this)
         maybeAskBackgroundWork()
         refreshStatus()
         validateUrl(currentUrl)

@@ -17,6 +17,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
@@ -66,6 +67,7 @@ object DotaScheduler {
                 .build()
             val request = OneTimeWorkRequestBuilder<DotaCheckWorker>()
                 .setConstraints(constraints)
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 IMMEDIATE_WORK,
@@ -103,6 +105,39 @@ object DotaScheduler {
             }
         } catch (e: Exception) {
             Log.w("DotaNotify", "Не удалось запланировать будильник", e)
+        }
+    }
+
+    fun backgroundServiceEnabled(context: Context): Boolean =
+        context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(Config.KEY_BACKGROUND_SERVICE, true)
+
+    fun setBackgroundServiceEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(Config.KEY_BACKGROUND_SERVICE, enabled).apply()
+    }
+
+    fun startBackgroundService(context: Context) {
+        if (!backgroundServiceEnabled(context)) return
+        try {
+            val intent = Intent(context, BackgroundCheckService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        } catch (e: Exception) {
+            // Android 12+ может запретить запуск службы из фона, а Android 15 —
+            // из BOOT_COMPLETED. WorkManager и будильник остаются как страховка.
+            Log.w("DotaNotify", "Не удалось запустить фоновую службу", e)
+        }
+    }
+
+    fun stopBackgroundService(context: Context) {
+        try {
+            context.stopService(Intent(context, BackgroundCheckService::class.java))
+        } catch (e: Exception) {
+            Log.w("DotaNotify", "Не удалось остановить фоновую службу", e)
         }
     }
 

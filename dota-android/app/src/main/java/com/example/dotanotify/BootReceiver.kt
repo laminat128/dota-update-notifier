@@ -18,6 +18,7 @@ class BootReceiver : BroadcastReceiver() {
                 // Пока телефон был выключен, проверок не было. Сразу ставим
                 // внеочередную проверку, чтобы не пропустить вышедший патч.
                 DotaScheduler.enqueueImmediateCheck(context)
+                DotaScheduler.startBackgroundService(context)
             }
         }
     }

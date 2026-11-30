@@ -26,6 +26,54 @@ object Notifications {
         }
     }
 
+    fun ensureBackgroundChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val channel = NotificationChannel(
+                Config.BACKGROUND_CHANNEL_ID,
+                L10n.t(context, "background_channel_name"),
+                NotificationManager.IMPORTANCE_LOW,
+            )
+            channel.description = L10n.t(context, "background_channel_description")
+            channel.setShowBadge(false)
+            channel.enableVibration(false)
+            channel.setSound(null, null)
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    fun background(context: Context): Notification {
+        ensureBackgroundChannel(context)
+        val open = Intent(context, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        val pending = PendingIntent.getActivity(context, 0, open, flags)
+
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, Config.BACKGROUND_CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
+        builder
+            .setSmallIcon(R.drawable.ic_stat_pudge)
+            .setContentTitle(L10n.t(context, "background_notification_title"))
+            .setContentText(L10n.t(context, "background_notification_text"))
+            .setContentIntent(pending)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setCategory(Notification.CATEGORY_SERVICE)
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            @Suppress("DEPRECATION")
+            builder.setPriority(Notification.PRIORITY_LOW)
+        }
+        return builder.build()
+    }
+
     fun show(context: Context, event: JSONObject) {
         val title = event.optString("title", L10n.t(context, "updates"))
         val text = event.optString("text", "")

@@ -79,6 +79,34 @@ class SettingsActivity : Activity() {
         })
 
         content.addView(space(24))
+        content.addView(sectionTitle(L10n.t(this, "background_section")))
+        val backgroundOn = DotaScheduler.backgroundServiceEnabled(this)
+        content.addView(TextView(this).apply {
+            text = L10n.t(this@SettingsActivity, if (backgroundOn) "background_on" else "background_off")
+            textSize = 14f
+            setTextColor(if (backgroundOn) palette.ok else palette.muted)
+            setPadding(0, 0, 0, dp(10))
+        })
+        content.addView(actionButton(
+            L10n.t(this, if (backgroundOn) "background_disable" else "background_enable"),
+        ) {
+            val next = !DotaScheduler.backgroundServiceEnabled(this)
+            DotaScheduler.setBackgroundServiceEnabled(this, next)
+            if (next) DotaScheduler.startBackgroundService(this) else DotaScheduler.stopBackgroundService(this)
+            changed()
+        })
+        content.addView(space(12))
+        content.addView(actionButton(L10n.t(this, "battery")) {
+            DotaScheduler.requestIgnoreBatteryOptimizations(this)
+        })
+        content.addView(space(8))
+        content.addView(TextView(this).apply {
+            text = L10n.t(this, "background_note")
+            textSize = 12f
+            setTextColor(palette.muted)
+        })
+
+        content.addView(space(24))
         content.addView(sectionTitle(L10n.t(this, "privacy")))
         content.addView(actionButton(L10n.t(this, "privacy")) { showDialog(L10n.t(this, "privacy"), privacyText()) })
         content.addView(space(12))

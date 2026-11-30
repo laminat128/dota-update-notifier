@@ -101,6 +101,16 @@ object L10n {
         "patch_updated" to "Обновлён патч",
         "news_updated" to "Обновлена новость",
         "new_news" to "Новая запись в новостях Dota 2.",
+        "background_section" to "Фоновая проверка",
+        "background_on" to "Постоянная проверка включена",
+        "background_off" to "Постоянная проверка выключена",
+        "background_enable" to "Включить постоянную проверку",
+        "background_disable" to "Выключить постоянную проверку",
+        "background_note" to "В постоянном режиме в шторке висит уведомление — так Android не останавливает проверки. Расход батареи немного выше.",
+        "background_channel_name" to "Фоновые проверки",
+        "background_channel_description" to "Постоянная проверка обновлений Dota 2",
+        "background_notification_title" to "DotaUpdater работает в фоне",
+        "background_notification_text" to "Проверки обновлений Dota 2 включены. Нажмите, чтобы открыть.",
     )
 
     private val EN = mapOf(
@@ -160,6 +170,16 @@ object L10n {
         "patch_updated" to "Updated patch",
         "news_updated" to "Updated news",
         "new_news" to "New Dota 2 news post.",
+        "background_section" to "Background checks",
+        "background_on" to "Persistent checks are on",
+        "background_off" to "Persistent checks are off",
+        "background_enable" to "Enable persistent checks",
+        "background_disable" to "Disable persistent checks",
+        "background_note" to "In persistent mode a notification stays in the shade so Android does not stop checks. Battery use is slightly higher.",
+        "background_channel_name" to "Background checks",
+        "background_channel_description" to "Persistent Dota 2 update checks",
+        "background_notification_title" to "DotaUpdater is running in background",
+        "background_notification_text" to "Dota 2 update checks are enabled. Tap to open.",
     )
 
     private val UK = mapOf(
@@ -219,5 +239,15 @@ object L10n {
         "patch_updated" to "Оновлено патч",
         "news_updated" to "Оновлено новину",
         "new_news" to "Новий запис у новинах Dota 2.",
+        "background_section" to "Фонова перевірка",
+        "background_on" to "Постійну перевірку увімкнено",
+        "background_off" to "Постійну перевірку вимкнено",
+        "background_enable" to "Увімкнути постійну перевірку",
+        "background_disable" to "Вимкнути постійну перевірку",
+        "background_note" to "У постійному режимі в шторці висить сповіщення — так Android не зупиняє перевірки. Витрата батареї трохи вища.",
+        "background_channel_name" to "Фонові перевірки",
+        "background_channel_description" to "Постійна перевірка оновлень Dota 2",
+        "background_notification_title" to "DotaUpdater працює у фоні",
+        "background_notification_text" to "Перевірки оновлень Dota 2 увімкнено. Натисніть, щоб відкрити.",
     )
 }
