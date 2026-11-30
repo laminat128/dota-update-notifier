@@ -31,28 +31,34 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: echo "$KEYSTORE_BASE64" | base64 -d > dota-android/app/dotachecker.jks
 
-      - name: Собрать APK
+      - name: Собрать APK и AAB
         working-directory: dota-android
         env:
           KEYSTORE_FILE: dotachecker.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
 
-      - name: Переименовать APK
-        run: cp dota-android/app/build/outputs/apk/release/app-release.apk dota-update-notifier.apk
+      - name: Переименовать артефакты
+        run: |
+          cp dota-android/app/build/outputs/apk/release/app-release.apk dota-update-notifier.apk
+          cp dota-android/app/build/outputs/bundle/release/app-release.aab dota-update-notifier.aab
 
-      - name: Загрузить APK в релиз (постоянная ссылка)
+      - name: Загрузить APK и AAB в релиз (постоянная ссылка)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: dota-apk-latest
           name: Dota Update Notifier
-          body: "Лёгкое Android-приложение: уведомляет о новых патчах и сборках Dota 2. Ссылка на JSON вшита при сборке, но меняется в настройках приложения."
-          files: dota-update-notifier.apk
+          body: "Лёгкое Android-приложение: уведомляет о новых патчах и сборках Dota 2. APK — для прямой установки, AAB — для Play Console."
+          files: |
+            dota-update-notifier.apk
+            dota-update-notifier.aab
 
-      - name: Загрузить APK как артефакт
+      - name: Загрузить артефакты
         uses: actions/upload-artifact@v4
         with:
-          name: dota-update-notifier
-          path: dota-update-notifier.apk
+          name: dota-update-notifier-release
+          path: |
+            dota-update-notifier.apk
+            dota-update-notifier.aab
