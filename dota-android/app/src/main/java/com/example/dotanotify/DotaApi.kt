@@ -67,7 +67,7 @@ object DotaApi {
         val connection = URL(target).openConnection() as HttpURLConnection
         connection.connectTimeout = timeout
         connection.readTimeout = timeout
-        connection.setRequestProperty("User-Agent", "DotaUpdater/1.5.0 (Android)")
+        connection.setRequestProperty("User-Agent", "DotaUpdater/1.6.0 (Android)")
         connection.setRequestProperty("Accept", "application/json, text/xml, */*")
         connection.setRequestProperty("Cache-Control", "no-cache")
         return try {

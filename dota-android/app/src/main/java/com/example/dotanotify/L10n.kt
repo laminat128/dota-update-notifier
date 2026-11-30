@@ -25,6 +25,22 @@ object L10n {
         return if (args.isEmpty()) template else String.format(locale(context), template, *args)
     }
 
+    fun isClientUpdateTitle(text: String): Boolean =
+        listOfNotNull(RU["client_updated"], EN["client_updated"], UK["client_updated"])
+            .any { it.isNotBlank() && text.contains(it) }
+
+    fun isDetailedUpdateText(text: String): Boolean {
+        val templates = listOfNotNull(
+            RU["client_updated_details"], RU["client_updated_new_details"],
+            EN["client_updated_details"], EN["client_updated_new_details"],
+            UK["client_updated_details"], UK["client_updated_new_details"],
+        )
+        return templates.any { template ->
+            val prefix = template.substringBefore('%').trim()
+            prefix.isNotBlank() && text.startsWith(prefix)
+        }
+    }
+
     fun localizeStored(context: Context, text: String): String {
         var out = text
         val keys = listOf("no_updates", "check_error", "no_internet", "client_updated", "new_build")
@@ -99,6 +115,7 @@ object L10n {
         "open_details" to "Нажмите, чтобы открыть подробности",
         "client_updated" to "Обновлён клиент Dota 2",
         "client_updated_details" to "Что обновилось: сборка %1\$s → %2\$s, ветка %3\$s, собрана %4\$s.",
+        "client_updated_new_details" to "Что обновилось: новая сборка %1\$s, ветка %2\$s, собрана %3\$s.",
         "new_build" to "Новая сборка",
         "unknown_date" to "дата неизвестна",
         "event_updated" to "Обновлён ивент",
@@ -170,6 +187,7 @@ object L10n {
         "open_details" to "Tap to open details",
         "client_updated" to "Dota 2 client updated",
         "client_updated_details" to "What changed: build %1\$s → %2\$s, branch %3\$s, built %4\$s.",
+        "client_updated_new_details" to "What changed: new build %1\$s, branch %2\$s, built %3\$s.",
         "new_build" to "New build",
         "unknown_date" to "date unknown",
         "event_updated" to "Updated event",
@@ -241,6 +259,7 @@ object L10n {
         "open_details" to "Натисніть, щоб відкрити деталі",
         "client_updated" to "Клієнт Dota 2 оновлено",
         "client_updated_details" to "Що оновилося: збірка %1\$s → %2\$s, гілка %3\$s, зібрана %4\$s.",
+        "client_updated_new_details" to "Що оновилося: нова збірка %1\$s, гілка %2\$s, зібрана %3\$s.",
         "new_build" to "Нова збірка",
         "unknown_date" to "дата невідома",
         "event_updated" to "Оновлено подію",

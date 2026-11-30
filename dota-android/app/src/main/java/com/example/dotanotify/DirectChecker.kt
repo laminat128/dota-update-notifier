@@ -98,7 +98,7 @@ object DirectChecker {
                     build?.branch ?: "public",
                     formatBuildTime(context, buildTime),
                 )
-                fresh += event(
+                val buildEvent = event(
                     "build-$buildId-$buildTime",
                     "build",
                     L10n.t(context, "client_updated"),
@@ -107,6 +107,9 @@ object DirectChecker {
                     buildTime,
                     buildId,
                 )
+                // Пометка для DotaChecker: у этого события уже есть точные детали.
+                buildEvent.put("detailed", true)
+                fresh += buildEvent
             }
         }
 
