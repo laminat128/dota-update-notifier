@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -386,10 +387,14 @@ class MainActivity : Activity() {
     private fun playEasterEgg() {
         try {
             easterEggPlayer?.release()
-            easterEggPlayer = MediaPlayer.create(this, R.raw.bababooey)?.apply {
-                setOnCompletionListener { it.release() }
-                start()
+            easterEggPlayer = null
+            val player = MediaPlayer.create(this, R.raw.bababooey) ?: return
+            easterEggPlayer = player
+            player.setOnCompletionListener {
+                it.release()
+                if (easterEggPlayer === it) easterEggPlayer = null
             }
+            player.start()
         } catch (_: Exception) {
         }
     }
