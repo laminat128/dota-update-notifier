@@ -101,7 +101,7 @@ class SettingsActivity : Activity() {
         })
         content.addView(space(8))
         content.addView(TextView(this).apply {
-            text = L10n.t(this, "background_note")
+            text = L10n.t(this@SettingsActivity, "background_note")
             textSize = 12f
             setTextColor(palette.muted)
         })
