@@ -1,0 +1,22 @@
+package com.example.dotanotify
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+
+class AlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        Notifications.ensureChannel(context)
+        Thread {
+            try {
+                DotaChecker.check(context)
+            } catch (e: Exception) {
+                Log.w("DotaNotify", "Проверка по будильнику не удалась", e)
+            } finally {
+                pending.finish()
+            }
+        }.start()
+    }
+}

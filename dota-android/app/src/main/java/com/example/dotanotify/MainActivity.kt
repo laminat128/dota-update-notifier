@@ -136,6 +136,14 @@ class MainActivity : Activity() {
             })
         }
 
+        if (!DotaScheduler.isIgnoringBatteryOptimizations(this)) {
+            root.addView(Button(this).apply {
+                text = "Не оптимизировать батарею"
+                style(this)
+                setOnClickListener { DotaScheduler.requestIgnoreBatteryOptimizations(this@MainActivity) }
+            })
+        }
+
         setContentView(ScrollView(this).apply {
             setBackgroundColor(color(BG))
             addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -223,7 +231,7 @@ class MainActivity : Activity() {
         val last = prefs.getString(Config.KEY_LAST_TITLE, "") ?: ""
         val error = prefs.getString(Config.KEY_LAST_ERROR, "") ?: ""
         status.text = buildString {
-            append("Проверка каждые 5 минут, в том числе при выключенном ПК.\n\n")
+            append("Проверка Steam и JSON каждые 5 минут, в том числе при выключенном ПК.\n\n")
             append("Последняя проверка: ${check.ifBlank { "ещё не было" }}\n")
             append("Последнее событие: ${last.ifBlank { "—" }}\n")
             if (error.isNotBlank()) append("Ошибка: $error\n")
