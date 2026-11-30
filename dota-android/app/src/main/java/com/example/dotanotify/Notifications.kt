@@ -58,7 +58,7 @@ object Notifications {
             Notification.Builder(context)
         }
         builder
-            .setSmallIcon(R.drawable.ic_stat_dota)
+            .setSmallIcon(R.drawable.ic_stat_pudge)
             .setLargeIcon(photo)
             .setContentTitle(title)
             .setContentText(text.ifBlank { "Нажмите, чтобы открыть подробности" })

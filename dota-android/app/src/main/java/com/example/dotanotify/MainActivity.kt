@@ -2,11 +2,16 @@ package com.example.dotanotify
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -18,55 +23,58 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
-    private lateinit var urlField: EditText
+    private lateinit var urlButton: Button
     private val executor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+        val currentUrl = prefs.getString(Config.KEY_URL, BuildConfig.EVENTS_URL) ?: BuildConfig.EVENTS_URL
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            window.statusBarColor = color(BG)
+            window.navigationBarColor = color(SURFACE)
+        }
+        window.setBackgroundDrawable(ColorDrawable(color(BG)))
 
         val margin = 48
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(color(BG))
             setPadding(margin, 48, margin, 48)
         }
 
         root.addView(TextView(this).apply {
             text = "Обновления Dota 2"
             textSize = 22f
+            setTextColor(color(TEXT))
             setPadding(0, 0, 0, 32)
         })
 
         status = TextView(this).apply {
             textSize = 15f
+            setTextColor(color(TEXT))
             setPadding(0, 0, 0, 32)
         }
         root.addView(status)
 
-        root.addView(TextView(this).apply {
-            text = "Адрес JSON (при желании замените)"
-            textSize = 13f
-        })
-        urlField = EditText(this).apply {
-            setText(prefs.getString(Config.KEY_URL, BuildConfig.EVENTS_URL))
+        urlButton = Button(this).apply {
+            text = "Адрес JSON: $currentUrl"
+            textSize = 12f
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            isAllCaps = false
+            setTextColor(color(TEXT))
+            background = rounded(color(FIELD), color(BORDER))
+            setOnClickListener { showUrlDialog(currentUrl()) }
         }
-        root.addView(urlField)
+        root.addView(urlButton)
 
-        root.addView(Button(this).apply {
-            text = "Сохранить адрес"
-            setOnClickListener {
-                val value = urlField.text.toString().trim()
-                if (value.isBlank()) {
-                    toast("Адрес не может быть пустым")
-                } else {
-                    prefs.edit().putString(Config.KEY_URL, value).apply()
-                    toast("Адрес сохранён")
-                }
-            }
-        })
+        root.addView(space(16))
 
-        root.addView(Button(this).apply {
+        val check = Button(this).apply {
             text = "Проверить сейчас"
+            style(this, primary = true)
             setOnClickListener {
                 executor.execute {
                     val result = DotaChecker.check(this@MainActivity)
@@ -81,10 +89,12 @@ class MainActivity : Activity() {
                     }
                 }
             }
-        })
+        }
+        root.addView(check)
 
         root.addView(Button(this).apply {
             text = "Тестовое уведомление"
+            style(this)
             setOnClickListener {
                 Notifications.test(this@MainActivity)
                 toast("Уведомление отправлено")
@@ -93,6 +103,7 @@ class MainActivity : Activity() {
 
         root.addView(Button(this).apply {
             text = "Открыть патчноуты"
+            style(this)
             setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Config.PATCHES_URL)))
             }
@@ -103,6 +114,7 @@ class MainActivity : Activity() {
         ) {
             root.addView(Button(this).apply {
                 text = "Разрешить уведомления"
+                style(this)
                 setOnClickListener {
                     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
                 }
@@ -110,6 +122,7 @@ class MainActivity : Activity() {
         }
 
         setContentView(ScrollView(this).apply {
+            setBackgroundColor(color(BG))
             addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         })
 
@@ -121,6 +134,40 @@ class MainActivity : Activity() {
             runOnUiThread { refreshStatus() }
         }
     }
+
+    private fun showUrlDialog(current: String) {
+        val input = EditText(this).apply {
+            setText(current)
+            setSelection(text.length)
+            setTextColor(color(TEXT))
+            setHintTextColor(color(MUTED))
+            setHint("https://...")
+            setPadding(24, 20, 24, 20)
+            textSize = 14f
+            background = rounded(color(FIELD), color(BORDER))
+        }
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Смените адрес")
+            .setMessage("Вставьте ссылку на dota-events.json")
+            .setView(input)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val value = input.text.toString().trim()
+                if (value.isBlank()) {
+                    toast("Адрес не может быть пустым")
+                } else {
+                    getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+                        .edit().putString(Config.KEY_URL, value).apply()
+                    urlButton.text = "Адрес JSON: $value"
+                    toast("Адрес сохранён")
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun currentUrl(): String =
+        getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+            .getString(Config.KEY_URL, BuildConfig.EVENTS_URL) ?: BuildConfig.EVENTS_URL
 
     private fun refreshStatus() {
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
@@ -135,6 +182,33 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun style(button: Button, primary: Boolean = false) {
+        button.isAllCaps = false
+        button.textSize = 14f
+        button.setTextColor(if (primary) Color.WHITE else color(TEXT))
+        button.background = rounded(
+            if (primary) color(ACCENT) else color(BUTTON),
+            if (primary) null else color(BORDER),
+        )
+    }
+
+    private fun rounded(fill: Int, stroke: Int? = null): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 12f
+            setColor(fill)
+            if (stroke != null) setStroke(2, stroke)
+        }
+
+    private fun space(height: Int) = android.view.View(this).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            height,
+        )
+    }
+
+    private fun color(hex: String) = Color.parseColor(hex)
+
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
@@ -142,5 +216,16 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         executor.shutdownNow()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val BG = "#161616"
+        const val SURFACE = "#1A222B"
+        const val TEXT = "#F3F4F7"
+        const val MUTED = "#8B8B8B"
+        const val ACCENT = "#50427F"
+        const val BUTTON = "#22262D"
+        const val FIELD = "#11161D"
+        const val BORDER = "#39424D"
     }
 }

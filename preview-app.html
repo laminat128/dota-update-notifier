@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Предпросмотр приложения «Dota Update»</title>
+<title>Предпросмотр приложения «Dota Update» 0.2</title>
 <style>
   :root{
-    --screen-bg:#ffffff;
-    --text:#212121;
-    --muted:#5f6368;
-    --accent:#3f51b5;
-    --btn-bg:#e8e8e8;
-    --btn-text:#212121;
-    --field-bg:#ffffff;
-    --field-border:#9aa0a6;
+    --screen-bg:#161616;
+    --text:#f3f4f7;
+    --muted:#8b8b8b;
+    --accent:#50427f;
+    --btn-bg:#22262d;
+    --btn-text:#f3f4f7;
+    --field-bg:#11161d;
+    --field-border:#39424d;
   }
   *{box-sizing:border-box}
   body{
@@ -45,19 +45,23 @@
   }
   .content{padding:48px 48px 48px;overflow:auto;flex:1}
   .title{font-size:22px;font-weight:500;margin:0 0 32px}
-  .status{font-size:15px;margin:0 0 32px;white-space:pre-line}
-  .label{font-size:13px;color:var(--muted);margin-bottom:6px}
-  .field{
-    width:100%;padding:12px 10px;border:1px solid var(--field-border);
-    border-radius:4px;background:var(--field-bg);color:var(--text);
-    font-size:14px;margin-bottom:12px;word-break:break-all;
+  .status{font-size:15px;margin:0 0 24px;white-space:pre-line}
+  .url-btn{
+    display:block;width:100%;padding:12px 14px;margin:0 0 16px;
+    border:2px solid var(--field-border);border-radius:12px;
+    background:var(--field-bg);color:var(--text);
+    font-size:12px;font-weight:500;text-align:left;line-height:1.35;
+    cursor:pointer;word-break:break-all;
   }
+  .url-btn:hover{filter:brightness(1.15)}
   .btn{
     display:block;width:100%;padding:12px 14px;margin:0 0 12px;
-    border:0;border-radius:4px;background:var(--btn-bg);color:var(--btn-text);
-    font-size:14px;font-weight:500;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.18)
+    border:2px solid var(--field-border);border-radius:12px;
+    background:var(--btn-bg);color:var(--btn-text);
+    font-size:14px;font-weight:500;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.18);
+    cursor:pointer;
   }
-  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .panel{
     background:#1b222c;border:1px solid #2c3846;border-radius:16px;padding:20px;
     width:340px;flex:0 0 auto
@@ -80,9 +84,10 @@
   }
   .notif-row{display:flex;gap:12px;align-items:flex-start}
   .notif-badge{
-    width:26px;height:26px;border-radius:7px;background:#3f51b5;color:#fff;
-    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:0 0 auto
+    width:26px;height:26px;border-radius:7px;background:#50427f;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto
   }
+  .notif-badge img{width:24px;height:24px;object-fit:contain}
   .notif-body{flex:1;min-width:0}
   .notif-app{font-size:11px;color:#5f6368;margin-bottom:3px}
   .notif-title{font-size:14px;font-weight:600}
@@ -91,18 +96,36 @@
   .notif-big{width:100%;height:150px;border-radius:10px;object-fit:cover;margin-top:12px}
   .icons{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}
   .iconcard{background:#1b222c;border:1px solid #2c3846;border-radius:14px;padding:16px;text-align:center;width:150px}
-  .iconcard img{width:64px;height:64px;image-rendering:pixelated;background:#374151;border-radius:12px;padding:10px}
-  .iconcard svg{width:64px;height:64px}
+  .iconcard img{width:64px;height:64px;image-rendering:auto;background:#1a222b;border-radius:12px;padding:10px}
   .iconcard div{font-size:12px;color:#9fb0c3;margin-top:10px}
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+    align-items:center;justify-content:center;z-index:10
+  }
+  .modal{
+    width:min(420px,92vw);background:#1a222b;border:1px solid #39424d;border-radius:18px;
+    padding:22px;color:#f3f4f7;box-shadow:0 20px 60px rgba(0,0,0,.6)
+  }
+  .modal h3{margin:0 0 8px;font-size:18px}
+  .modal p{margin:0 0 14px;color:#b9c7d6;font-size:13px}
+  .modal input{
+    width:100%;padding:12px;border-radius:12px;border:2px solid #39424d;
+    background:#11161d;color:#f3f4f7;font-size:14px;margin-bottom:16px
+  }
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px}
+  .modal-actions button{
+    padding:10px 16px;border-radius:20px;border:0;cursor:pointer;font-size:14px
+  }
+  .cancel{background:#22262d;color:#f3f4f7}
+  .save{background:#50427f;color:#fff}
 </style>
 </head>
 <body>
-<h1>Как выглядит «Dota Update» на телефоне</h1>
+<h1>Как выглядит «Dota Update 0.2» на телефоне</h1>
 <p class="lead">
-  Слева — точная раскладка текущего экрана из <code>MainActivity.kt</code>
-  (тема <code>Theme.Material.Light.NoActionBar</code>, отступы 48, размеры текста 22/15/13).
-  Справа можно менять цвета и сразу видеть результат. Цвета «как сейчас» приблизительные:
-  платформенная тема Android слегка отличается на разных версиях.
+  Слева — экран из <code>MainActivity.kt</code>: тёмная тема <code>Theme.Material.NoActionBar</code>,
+  цвета из присланной фотографии, отступы 48, размеры текста 22/15/12. Адрес JSON теперь кнопка —
+  нажми на неё, чтобы открыть диалог «Смените адрес». Справа можно менять цвета и сразу видеть результат.
 </p>
 
 <div class="wrap">
@@ -114,14 +137,12 @@
         <h2 class="title">Обновления Dota 2</h2>
         <div class="status">Проверка каждые 15 минут, в том числе при выключенном ПК.
 
-Последняя проверка: 30.11.2026 03:10
+Последняя проверка: 30.11.2026 03:40
 Последнее событие: 7.42a Gameplay Patch</div>
-        <div class="label">Адрес JSON (при желании замените)</div>
-        <div class="field">https://raw.githubusercontent.com/laminat128/dota-update-notifier/main/dota-events.json</div>
-        <div class="btn">Сохранить адрес</div>
-        <div class="btn primary">Проверить сейчас</div>
-        <div class="btn">Тестовое уведомление</div>
-        <div class="btn">Открыть патчноуты</div>
+        <button class="url-btn" id="urlBtn">Адрес JSON: https://raw.githubusercontent.com/laminat128/dota-update-notifier/main/dota-events.json</button>
+        <button class="btn primary">Проверить сейчас</button>
+        <button class="btn">Тестовое уведомление</button>
+        <button class="btn">Открыть патчноуты</button>
       </div>
     </div>
   </div>
@@ -129,19 +150,18 @@
   <div>
     <div class="panel">
       <h2>Цвета (живой предпросмотр)</h2>
-      <div class="row"><label>Фон экрана</label><input type="color" id="c-bg" value="#ffffff"></div>
-      <div class="row"><label>Основной текст</label><input type="color" id="c-text" value="#212121"></div>
-      <div class="row"><label>Второстепенный текст</label><input type="color" id="c-muted" value="#5f6368"></div>
-      <div class="row"><label>Акцент / главная кнопка</label><input type="color" id="c-accent" value="#3f51b5"></div>
-      <div class="row"><label>Фон обычных кнопок</label><input type="color" id="c-btn" value="#e8e8e8"></div>
-      <div class="row"><label>Текст кнопок</label><input type="color" id="c-btntext" value="#212121"></div>
-      <div class="row"><label>Фон поля ввода</label><input type="color" id="c-field" value="#ffffff"></div>
-      <div class="row"><label>Граница поля</label><input type="color" id="c-border" value="#9aa0a6"></div>
+      <div class="row"><label>Фон экрана</label><input type="color" id="c-bg" value="#161616"></div>
+      <div class="row"><label>Основной текст</label><input type="color" id="c-text" value="#f3f4f7"></div>
+      <div class="row"><label>Второстепенный текст</label><input type="color" id="c-muted" value="#8b8b8b"></div>
+      <div class="row"><label>Акцент / главная кнопка</label><input type="color" id="c-accent" value="#50427f"></div>
+      <div class="row"><label>Фон обычных кнопок</label><input type="color" id="c-btn" value="#22262d"></div>
+      <div class="row"><label>Текст кнопок</label><input type="color" id="c-btntext" value="#f3f4f7"></div>
+      <div class="row"><label>Фон поля ввода</label><input type="color" id="c-field" value="#11161d"></div>
+      <div class="row"><label>Граница поля</label><input type="color" id="c-border" value="#39424d"></div>
       <div class="presets">
-        <button class="preset" data-preset="default">Сейчас</button>
+        <button class="preset" data-preset="photo">Цвета из фото</button>
         <button class="preset" data-preset="dota">Dota red</button>
-        <button class="preset" data-preset="steam">Steam blue</button>
-        <button class="preset" data-preset="dark">Тёмная</button>
+        <button class="preset" data-preset="light">Светлая</button>
       </div>
       <div class="note">Нажми на цвет — откроется палитра. Пресеты меняют все цвета сразу.</div>
     </div>
@@ -150,7 +170,7 @@
       <h2>Уведомление с фото</h2>
       <div class="notif">
         <div class="notif-row">
-          <div class="notif-badge">!</div>
+          <div class="notif-badge"><img src="notification-small-icon-preview.png" alt="иконка Pudge"></div>
           <div class="notif-body">
             <div class="notif-app">Dota Update</div>
             <div class="notif-title">7.42a Gameplay Patch</div>
@@ -160,35 +180,46 @@
         </div>
         <img class="notif-big" src="notification-photo-preview.png" alt="развёрнутое уведомление">
       </div>
-      <div class="note">Свёрнутое уведомление: фото справа. Развёрнутое — большая картинка снизу. Значок в статус-баре остаётся монохромным «!» — Android требует это.</div>
+      <div class="note">Маленький значок — белый силуэт Pudge из твоего фото. Android красит такой значок в один цвет, поэтому фото стало силуэтом; цветное фото осталось большой картинкой.</div>
     </div>
 
     <div class="panel" style="margin-top:20px">
-      <h2>Иконка</h2>
+      <h2>Иконки</h2>
       <div class="icons">
         <div class="iconcard">
-          <img src="dota-android/app/src/main/res/drawable/ic_stat_dota.png" alt="текущая иконка уведомления">
-          <div>Сейчас: иконка уведомления<br>белый «!» 24×24</div>
+          <img src="notification-small-icon-preview.png" alt="иконка уведомления Pudge">
+          <div>Иконка уведомления<br>силуэт Pudge вместо «!»</div>
         </div>
         <div class="iconcard">
-          <img src="app-icon-preview.png" alt="новая иконка приложения">
-          <div>Новая иконка приложения<br>из твоей фотографии</div>
+          <img src="app-icon-preview.png" alt="иконка приложения">
+          <div>Иконка приложения<br>из первой фотографии</div>
         </div>
       </div>
       <div class="note">
-        Launcher-иконка теперь задана через <code>android:icon="@mipmap/ic_launcher"</code>
-        и <code>android:roundIcon</code>. Фото обрезано в квадрат и уменьшено до 192×192.
+        Launcher-иконка задана через <code>android:icon="@mipmap/ic_launcher"</code>
+        и <code>android:roundIcon</code>.
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h3>Смените адрес</h3>
+    <p>Вставьте ссылку на dota-events.json</p>
+    <input id="urlInput" type="url" spellcheck="false">
+    <div class="modal-actions">
+      <button class="cancel" id="cancelBtn">Отмена</button>
+      <button class="save" id="saveBtn">Сохранить</button>
     </div>
   </div>
 </div>
 
 <script>
 const presets = {
-  default:{bg:'#ffffff',text:'#212121',muted:'#5f6368',accent:'#3f51b5',btn:'#e8e8e8',btnt:'#212121',field:'#ffffff',border:'#9aa0a6'},
+  photo:{bg:'#161616',text:'#f3f4f7',muted:'#8b8b8b',accent:'#50427f',btn:'#22262d',btnt:'#f3f4f7',field:'#11161d',border:'#39424d'},
   dota:{bg:'#17191d',text:'#f2e9dc',muted:'#b9a995',accent:'#a32022',btn:'#2b2f36',btnt:'#f2e9dc',field:'#22262d',border:'#4a5260'},
-  steam:{bg:'#f7f9fc',text:'#1b2838',muted:'#5c6f86',accent:'#1b2838',btn:'#dfe7f1',btnt:'#1b2838',field:'#ffffff',border:'#8395aa'},
-  dark:{bg:'#12151a',text:'#e8eef6',muted:'#9fb0c3',accent:'#6750a4',btn:'#252c37',btnt:'#e8eef6',field:'#1b212a',border:'#3c4756'}
+  light:{bg:'#ffffff',text:'#212121',muted:'#5f6368',accent:'#3f51b5',btn:'#e8e8e8',btnt:'#212121',field:'#ffffff',border:'#9aa0a6'}
 };
 const map = {bg:'--screen-bg',text:'--text',muted:'--muted',accent:'--accent',btn:'--btn-bg',btnt:'--btn-text',field:'--field-bg',border:'--field-border'};
 const ids = {bg:'c-bg',text:'c-text',muted:'c-muted',accent:'c-accent',btn:'c-btn',btnt:'c-btntext',field:'c-field',border:'c-border'};
@@ -205,6 +236,23 @@ Object.entries(ids).forEach(([k,id])=>{
   });
 });
 document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.preset)));
+
+const modal = document.getElementById('modal');
+const urlBtn = document.getElementById('urlBtn');
+const urlInput = document.getElementById('urlInput');
+urlBtn.addEventListener('click', ()=>{
+  urlInput.value = urlBtn.textContent.replace(/^Адрес JSON:\s*/, '');
+  modal.style.display = 'flex';
+  urlInput.focus();
+});
+document.getElementById('cancelBtn').addEventListener('click', ()=>modal.style.display='none');
+document.getElementById('saveBtn').addEventListener('click', ()=>{
+  const v = urlInput.value.trim();
+  if (v) urlBtn.textContent = 'Адрес JSON: ' + v;
+  modal.style.display = 'none';
+});
+modal.addEventListener('click', e=>{ if (e.target === modal) modal.style.display='none'; });
+apply('photo');
 </script>
 </body>
 </html>
