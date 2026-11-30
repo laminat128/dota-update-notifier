@@ -69,12 +69,8 @@ object DotaChecker {
             else -> "Обновлений нет"
         }
 
-        // Предыдущее состояние уходит в историю перед записью нового.
-        val previousTitle = prefs.getString(Config.KEY_LAST_TITLE, "") ?: ""
-        val previousCheck = prefs.getString(Config.KEY_LAST_CHECK, "") ?: ""
-        if (!firstRun && previousTitle.isNotBlank()) {
-            pushHistory(prefs, previousCheck, previousTitle)
-        }
+        // Каждая проверка — отдельная запись в истории, даже если обновлений нет.
+        pushHistory(prefs, checkedAt, newStatus)
 
         prefs.edit()
             .putBoolean(Config.KEY_INITIALIZED, true)

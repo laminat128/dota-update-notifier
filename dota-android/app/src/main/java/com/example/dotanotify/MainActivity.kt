@@ -203,32 +203,7 @@ class MainActivity : Activity() {
     }
 
     private fun showHistory() {
-        val records = DotaChecker.history(this)
-        val list = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 12, 24, 12)
-        }
-        if (records.isEmpty()) {
-            list.addView(TextView(this).apply {
-                text = "История пуста"
-                textSize = 15f
-                setTextColor(color(MUTED))
-            })
-        } else {
-            records.forEachIndexed { index, (time, title) ->
-                list.addView(TextView(this).apply {
-                    text = "${index + 1}. ${time.ifBlank { "—" }}\n$title"
-                    textSize = 14f
-                    setTextColor(if (isClientUpdate(title)) color(GOLD) else color(TEXT))
-                    setPadding(0, if (index == 0) 0 else 18, 0, 0)
-                })
-            }
-        }
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("История событий")
-            .setView(ScrollView(this).apply { addView(list) })
-            .setPositiveButton("Закрыть", null)
-            .show()
+        startActivity(Intent(this, HistoryActivity::class.java))
     }
 
     private fun showUrlDialog(current: String) {
