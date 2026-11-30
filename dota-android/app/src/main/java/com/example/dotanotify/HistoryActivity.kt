@@ -46,10 +46,10 @@ class HistoryActivity : Activity() {
             setTextColor(palette.text)
             background = rounded(palette.field, palette.border)
             setPadding(0, 0, 0, 0)
-            minWidth = 120
-            minHeight = 120
+            minWidth = dp(48)
+            minHeight = dp(48)
             setOnClickListener { finish() }
-            layoutParams = LinearLayout.LayoutParams(120, 120).apply { marginEnd = 16 }
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) }
         }
         val title = TextView(this).apply {
             text = L10n.t(this@HistoryActivity, "history_title")
@@ -64,17 +64,17 @@ class HistoryActivity : Activity() {
             setTextColor(palette.text)
             background = rounded(palette.field, palette.border)
             setPadding(0, 0, 0, 0)
-            minWidth = 120
-            minHeight = 120
+            minWidth = dp(48)
+            minHeight = dp(48)
             setOnClickListener {
                 startActivityForResult(Intent(this@HistoryActivity, SettingsActivity::class.java), 200)
             }
-            layoutParams = LinearLayout.LayoutParams(120, 120).apply { marginStart = 16 }
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(12) }
         }
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(28, 28, 28, 24)
+            setPadding(dp(20), dp(20), dp(20), dp(16))
             addView(back)
             addView(title)
             addView(gear)
@@ -82,7 +82,7 @@ class HistoryActivity : Activity() {
 
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 8, 48, 120)
+            setPadding(dp(24), dp(8), dp(24), dp(80))
         }
         val records = DotaChecker.history(this)
         if (records.isEmpty()) {
@@ -120,7 +120,7 @@ class HistoryActivity : Activity() {
                         this.text = day
                         textSize = 13f
                         setTextColor(palette.accentText)
-                        setPadding(0, 28, 0, 14)
+                        setPadding(0, dp(18), 0, dp(10))
                     })
                     previousDay = day
                 }
@@ -128,12 +128,12 @@ class HistoryActivity : Activity() {
                 list.addView(LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, 0, 0, 18)
+                    setPadding(0, 0, 0, dp(12))
                     addView(TextView(this@HistoryActivity).apply {
                         this.text = time
                         textSize = 13f
                         setTextColor(palette.muted)
-                        layoutParams = LinearLayout.LayoutParams(120, LinearLayout.LayoutParams.WRAP_CONTENT)
+                        layoutParams = LinearLayout.LayoutParams(dp(72), LinearLayout.LayoutParams.WRAP_CONTENT)
                     })
                     addView(TextView(this@HistoryActivity).apply {
                         this.text = L10n.localizeStored(this@HistoryActivity, text)
@@ -166,7 +166,7 @@ class HistoryActivity : Activity() {
             addView(scroller, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
-            ).apply { setMargins(0, 190, 0, 0) })
+            ).apply { setMargins(0, dp(96), 0, 0) })
             addView(TextView(this@HistoryActivity).apply {
                 text = "v${BuildConfig.VERSION_NAME}"
                 textSize = 12f
@@ -175,7 +175,7 @@ class HistoryActivity : Activity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.END,
-            ).apply { setMargins(0, 0, 24, 20) })
+            ).apply { setMargins(0, 0, dp(16), dp(12)) })
         }
         setContentView(root)
     }
@@ -198,10 +198,10 @@ class HistoryActivity : Activity() {
     private fun rounded(fill: Int, stroke: Int? = null): GradientDrawable =
         GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = 12f
+            cornerRadius = dp(12).toFloat()
             setColor(fill)
-            if (stroke != null) setStroke(2, stroke)
+            if (stroke != null) setStroke(dp(2), stroke)
         }
 
-    private fun color(hex: String) = Color.parseColor(hex)
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

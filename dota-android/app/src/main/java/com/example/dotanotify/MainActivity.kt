@@ -53,11 +53,11 @@ class MainActivity : Activity() {
         }
         window.setBackgroundDrawable(ColorDrawable(palette.bg))
 
-        val margin = 48
+        val margin = dp(24)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.bg)
-            setPadding(margin, 48, margin, 130)
+            setPadding(margin, dp(24), margin, dp(80))
         }
 
         content.addView(LinearLayout(this).apply {
@@ -76,12 +76,12 @@ class MainActivity : Activity() {
                 setTextColor(palette.text)
                 background = rounded(palette.field, palette.border)
                 setPadding(0, 0, 0, 0)
-                minWidth = 120
-                minHeight = 120
+                minWidth = dp(48)
+                minHeight = dp(48)
                 setOnClickListener {
                     startActivityForResult(Intent(this@MainActivity, SettingsActivity::class.java), 200)
                 }
-                layoutParams = LinearLayout.LayoutParams(120, 120).apply { marginStart = 16 }
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(12) }
             })
         })
         content.addView(space(24))
@@ -89,14 +89,14 @@ class MainActivity : Activity() {
         status = TextView(this).apply {
             textSize = 15f
             setTextColor(palette.text)
-            setPadding(0, 0, 0, 18)
+            setPadding(0, 0, 0, dp(12))
         }
         content.addView(status)
 
         lastEvent = TextView(this).apply {
             textSize = 15f
             setTextColor(palette.text)
-            setPadding(0, 0, 0, 32)
+            setPadding(0, 0, 0, dp(20))
         }
         content.addView(lastEvent)
 
@@ -113,7 +113,7 @@ class MainActivity : Activity() {
             text = "✓"
             textSize = 22f
             setTextColor(palette.ok)
-            setPadding(12, 0, 0, 0)
+            setPadding(dp(8), 0, 0, 0)
             visibility = View.GONE
         }
         content.addView(LinearLayout(this).apply {
@@ -212,7 +212,7 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.END,
-            ).apply { setMargins(0, 0, 24, 20) })
+            ).apply { setMargins(0, 0, dp(16), dp(12)) })
         }
         setContentView(root)
 
@@ -349,17 +349,19 @@ class MainActivity : Activity() {
     private fun rounded(fill: Int, stroke: Int? = null): GradientDrawable =
         GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = 12f
+            cornerRadius = dp(12).toFloat()
             setColor(fill)
-            if (stroke != null) setStroke(2, stroke)
+            if (stroke != null) setStroke(dp(2), stroke)
         }
 
     private fun space(height: Int) = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            height,
+            dp(height),
         )
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

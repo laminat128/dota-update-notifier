@@ -28,7 +28,7 @@ class SettingsActivity : Activity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.bg)
-            setPadding(48, 48, 48, 80)
+            setPadding(dp(24), dp(24), dp(24), dp(48))
         }
 
         content.addView(LinearLayout(this).apply {
@@ -36,22 +36,24 @@ class SettingsActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             addView(Button(this@SettingsActivity).apply {
                 text = "←"
-                textSize = 20f
+                textSize = 22f
                 isAllCaps = false
                 setTextColor(palette.text)
                 background = rounded(palette.field, palette.border)
+                setPadding(0, 0, 0, 0)
+                minWidth = dp(48)
+                minHeight = dp(48)
                 setOnClickListener { finish() }
-                layoutParams = LinearLayout.LayoutParams(110, 96)
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) }
             })
             addView(TextView(this@SettingsActivity).apply {
                 text = L10n.t(this@SettingsActivity, "settings")
                 textSize = 22f
                 setTextColor(palette.text)
-                setPadding(24, 0, 0, 0)
             })
         })
 
-        content.addView(space(36))
+        content.addView(space(24))
         content.addView(sectionTitle(L10n.t(this, "language")))
         val languages = listOf(
             "ru" to "lang_ru",
@@ -92,7 +94,7 @@ class SettingsActivity : Activity() {
         this.text = text
         textSize = 15f
         setTextColor(palette.muted)
-        setPadding(0, 0, 0, 16)
+        setPadding(0, 0, 0, dp(10))
     }
 
     private fun option(label: String, selected: Boolean, onClick: () -> Unit) =
@@ -111,17 +113,19 @@ class SettingsActivity : Activity() {
     private fun rounded(fill: Int, stroke: Int? = null): GradientDrawable =
         GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = 12f
+            cornerRadius = dp(12).toFloat()
             setColor(fill)
-            if (stroke != null) setStroke(2, stroke)
+            if (stroke != null) setStroke(dp(2), stroke)
         }
 
     private fun space(height: Int) = android.view.View(this).apply {
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            height,
+            dp(height),
         )
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun changed() {
         setResult(Activity.RESULT_OK)

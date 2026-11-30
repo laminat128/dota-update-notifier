@@ -11,7 +11,7 @@ android {
         applicationId = "com.example.dotanotify"
         minSdk = 24
         targetSdk = 35
-        versionCode = 12
+        versionCode = 13
         versionName = "0.6"
 
         //GitHub Actions подставляет owner/repo при сборке; в приложении адрес можно изменить.
