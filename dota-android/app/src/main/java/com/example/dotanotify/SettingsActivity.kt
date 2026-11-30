@@ -55,18 +55,15 @@ class SettingsActivity : Activity() {
 
         content.addView(space(24))
         content.addView(sectionTitle(L10n.t(this, "language")))
-        val languages = listOf(
-            "ru" to "lang_ru",
-            "en" to "lang_en",
-            "uk" to "lang_uk",
-        )
-        languages.forEach { (code, key) ->
-            content.addView(option(L10n.t(this, key), L10n.language(this) == code) {
-                L10n.setLanguage(this, code)
-                changed()
-            })
-            content.addView(space(12))
-        }
+        content.addView(actionButton(languageLabel()) {
+            val next = when (L10n.language(this)) {
+                "ru" -> "en"
+                "en" -> "uk"
+                else -> "ru"
+            }
+            L10n.setLanguage(this, next)
+            changed()
+        })
 
         content.addView(space(24))
         content.addView(sectionTitle(L10n.t(this, "theme")))
@@ -80,6 +77,12 @@ class SettingsActivity : Activity() {
             Theme.setLight(this, true)
             changed()
         })
+
+        content.addView(space(24))
+        content.addView(sectionTitle(L10n.t(this, "privacy")))
+        content.addView(actionButton(L10n.t(this, "privacy")) { showDialog(L10n.t(this, "privacy"), privacyText()) })
+        content.addView(space(12))
+        content.addView(actionButton(L10n.t(this, "license")) { showDialog(L10n.t(this, "license"), licenseText()) })
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(palette.bg)
@@ -109,6 +112,108 @@ class SettingsActivity : Activity() {
             )
             setOnClickListener { onClick() }
         }
+
+    private fun actionButton(label: String, onClick: () -> Unit) =
+        Button(this).apply {
+            this.text = label
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(palette.text)
+            background = rounded(palette.button, palette.border)
+            setOnClickListener { onClick() }
+        }
+
+    private fun languageLabel(): String = when (L10n.language(this)) {
+        "en" -> "${L10n.t(this, "language")}: English"
+        "uk" -> "${L10n.t(this, "language")}: Українська"
+        else -> "${L10n.t(this, "language")}: Русский"
+    }
+
+    private fun showDialog(title: String, body: String) {
+        val view = ScrollView(this).apply {
+            setBackgroundColor(palette.bg)
+            addView(TextView(this@SettingsActivity).apply {
+                text = body
+                textSize = 14f
+                setTextColor(palette.text)
+                setPadding(dp(20), dp(16), dp(20), dp(16))
+            })
+        }
+        android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(title)
+            .setView(view)
+            .setPositiveButton(L10n.t(this, "close"), null)
+            .show()
+    }
+
+    private fun privacyText(): String = when (L10n.language(this)) {
+        "en" -> """
+DotaUpdater does not collect, store, or share personal user data.
+
+Data the app processes:
+• Network requests to Steam Web API and an optional user-configured JSON feed URL to provide update notifications.
+• Local storage on device (SharedPreferences): settings, last check status, event history.
+• Android notifications for detected updates.
+
+Data the app does not collect:
+• No account registration, analytics, ads, location, contacts, camera, microphone, or files.
+• No personal data sent to the developer.
+
+Third-party services may process technical data (e.g. IP address) under their own policies: Steam endpoints and the user-configured JSON URL.
+""".trimIndent()
+        "uk" -> """
+DotaUpdater не збирає, не зберігає та не передає персональні дані користувача.
+
+Дані, які обробляє застосунок:
+• Мережеві запити до Steam Web API та необов'язкової JSON-адреси, налаштованої користувачем, для сповіщень про оновлення.
+• Локальне зберігання на пристрої (SharedPreferences): налаштування, статус останньої перевірки, історія подій.
+• Сповіщення Android про знайдені оновлення.
+
+Застосунок не збирає:
+• Облікові записи, аналітику, рекламу, геолокацію, контакти, камеру, мікрофон або файли.
+• Персональні дані не передаються розробнику.
+
+Сторонні сервіси можуть обробляти технічні дані (наприклад, IP-адресу) за власними політиками: сервіси Steam та налаштована JSON-адреса.
+""".trimIndent()
+        else -> """
+DotaUpdater не собирает, не хранит и не передаёт персональные данные пользователя.
+
+Данные, которые обрабатывает приложение:
+• Сетевые запросы к Steam Web API и необязательному JSON-адресу, настроенному пользователем, для уведомлений об обновлениях.
+• Локальное хранение на устройстве (SharedPreferences): настройки, статус последней проверки, история событий.
+• Уведомления Android о найденных обновлениях.
+
+Приложение не собирает:
+• Аккаунты, аналитику, рекламу, геолокацию, контакты, камеру, микрофон или файлы.
+• Персональные данные не передаются разработчику.
+
+Сторонние сервисы могут обрабатывать технические данные (например, IP-адрес) по своим политикам: сервисы Steam и настроенный JSON-адрес.
+""".trimIndent()
+    }
+
+    private fun licenseText(): String = """
+MIT License
+
+Copyright (c) 2026 laminat128
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+""".trimIndent()
 
     private fun rounded(fill: Int, stroke: Int? = null): GradientDrawable =
         GradientDrawable().apply {
