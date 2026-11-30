@@ -1,0 +1,184 @@
+package com.example.dotanotify
+
+import android.content.Context
+import java.util.Locale
+
+object L10n {
+    fun language(context: Context): String {
+        val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(Config.KEY_LANGUAGE, "ru") ?: "ru"
+    }
+
+    fun setLanguage(context: Context, value: String) {
+        context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(Config.KEY_LANGUAGE, value).apply()
+    }
+
+    fun locale(context: Context): Locale = when (language(context)) {
+        "en" -> Locale.ENGLISH
+        "uk" -> Locale("uk", "UA")
+        else -> Locale("ru", "RU")
+    }
+
+    fun t(context: Context, key: String): String =
+        words(language(context))[key] ?: words("ru")[key] ?: key
+
+    private fun words(lang: String): Map<String, String> = when (lang) {
+        "en" -> EN
+        "uk" -> UK
+        else -> RU
+    }
+
+    private val RU = mapOf(
+        "updates" to "Обновления Dota 2",
+        "check_line" to "Проверка Steam и JSON каждые 5 минут, в том числе при выключенном ПК.",
+        "last_check" to "Последняя проверка",
+        "never" to "ещё не было",
+        "last_event" to "Последнее событие",
+        "no_updates" to "Обновлений нет",
+        "check_error" to "Ошибка проверки",
+        "error_prefix" to "Ошибка",
+        "url_button" to "Адрес JSON",
+        "check_now" to "Проверить сейчас",
+        "history" to "История событий",
+        "test_notification" to "Тестовое уведомление",
+        "open_patches" to "Открыть патчноуты",
+        "allow_notifications" to "Разрешить уведомления",
+        "battery" to "Не оптимизировать батарею",
+        "history_title" to "История",
+        "history_empty" to "История пуста",
+        "back" to "Назад",
+        "close" to "Закрыть",
+        "settings" to "Настройки",
+        "language" to "Язык",
+        "theme" to "Тема",
+        "lang_ru" to "Русский",
+        "lang_en" to "English",
+        "lang_uk" to "Українська",
+        "theme_dark" to "Тёмная",
+        "theme_light" to "Светлая",
+        "saved" to "Настройки сохранены",
+        "url_dialog_title" to "Смените адрес",
+        "url_dialog_message" to "Вставьте ссылку на dota-events.json",
+        "save" to "Сохранить",
+        "cancel" to "Отмена",
+        "url_empty" to "Адрес не может быть пустым",
+        "url_ok" to "Адрес сохранён и проверен",
+        "url_bad" to "Адрес сохранён, но не отвечает",
+        "new_events" to "Новых событий",
+        "notification_sent" to "Уведомление отправлено",
+        "channel_name" to "Обновления Dota 2",
+        "channel_description" to "Новые патчи и обновления клиента Dota 2",
+        "test_title" to "Тестовое уведомление",
+        "test_text" to "Так будет выглядеть уведомление о новом патче Dota 2.",
+        "open_details" to "Нажмите, чтобы открыть подробности",
+        "client_updated" to "Обновлён клиент Dota 2",
+        "new_build" to "Новая сборка",
+        "event_updated" to "Обновлён ивент",
+        "patch_updated" to "Обновлён патч",
+        "news_updated" to "Обновлена новость",
+        "new_news" to "Новая запись в новостях Dota 2.",
+    )
+
+    private val EN = mapOf(
+        "updates" to "Dota 2 Updates",
+        "check_line" to "Steam and JSON are checked every 5 minutes, even when your PC is off.",
+        "last_check" to "Last check",
+        "never" to "not yet",
+        "last_event" to "Last event",
+        "no_updates" to "No updates",
+        "check_error" to "Check failed",
+        "error_prefix" to "Error",
+        "url_button" to "JSON URL",
+        "check_now" to "Check now",
+        "history" to "Event history",
+        "test_notification" to "Test notification",
+        "open_patches" to "Open patch notes",
+        "allow_notifications" to "Allow notifications",
+        "battery" to "Don't optimize battery",
+        "history_title" to "History",
+        "history_empty" to "History is empty",
+        "back" to "Back",
+        "close" to "Close",
+        "settings" to "Settings",
+        "language" to "Language",
+        "theme" to "Theme",
+        "lang_ru" to "Russian",
+        "lang_en" to "English",
+        "lang_uk" to "Ukrainian",
+        "theme_dark" to "Dark",
+        "theme_light" to "Light",
+        "saved" to "Settings saved",
+        "url_dialog_title" to "Change address",
+        "url_dialog_message" to "Paste a link to dota-events.json",
+        "save" to "Save",
+        "cancel" to "Cancel",
+        "url_empty" to "Address cannot be empty",
+        "url_ok" to "Address saved and verified",
+        "url_bad" to "Address saved, but not responding",
+        "new_events" to "New events",
+        "notification_sent" to "Notification sent",
+        "channel_name" to "Dota 2 Updates",
+        "channel_description" to "New patches and client updates for Dota 2",
+        "test_title" to "Test notification",
+        "test_text" to "This is how a new Dota 2 patch notification looks.",
+        "open_details" to "Tap to open details",
+        "client_updated" to "Dota 2 client updated",
+        "new_build" to "New build",
+        "event_updated" to "Updated event",
+        "patch_updated" to "Updated patch",
+        "news_updated" to "Updated news",
+        "new_news" to "New Dota 2 news post.",
+    )
+
+    private val UK = mapOf(
+        "updates" to "Оновлення Dota 2",
+        "check_line" to "Перевірка Steam і JSON кожні 5 хвилин, навіть коли ПК вимкнено.",
+        "last_check" to "Остання перевірка",
+        "never" to "ще не було",
+        "last_event" to "Остання подія",
+        "no_updates" to "Оновлень немає",
+        "check_error" to "Помилка перевірки",
+        "error_prefix" to "Помилка",
+        "url_button" to "Адреса JSON",
+        "check_now" to "Перевірити зараз",
+        "history" to "Історія подій",
+        "test_notification" to "Тестове сповіщення",
+        "open_patches" to "Відкрити патчноути",
+        "allow_notifications" to "Дозволити сповіщення",
+        "battery" to "Не оптимізувати батарею",
+        "history_title" to "Історія",
+        "history_empty" to "Історія порожня",
+        "back" to "Назад",
+        "close" to "Закрити",
+        "settings" to "Налаштування",
+        "language" to "Мова",
+        "theme" to "Тема",
+        "lang_ru" to "Російська",
+        "lang_en" to "Англійська",
+        "lang_uk" to "Українська",
+        "theme_dark" to "Темна",
+        "theme_light" to "Світла",
+        "saved" to "Налаштування збережено",
+        "url_dialog_title" to "Змінити адресу",
+        "url_dialog_message" to "Вставте посилання на dota-events.json",
+        "save" to "Зберегти",
+        "cancel" to "Скасувати",
+        "url_empty" to "Адреса не може бути порожньою",
+        "url_ok" to "Адресу збережено та перевірено",
+        "url_bad" to "Адресу збережено, але вона не відповідає",
+        "new_events" to "Нових подій",
+        "notification_sent" to "Сповіщення надіслано",
+        "channel_name" to "Оновлення Dota 2",
+        "channel_description" to "Нові патчі та оновлення клієнта Dota 2",
+        "test_title" to "Тестове сповіщення",
+        "test_text" to "Так виглядатиме сповіщення про новий патч Dota 2.",
+        "open_details" to "Натисніть, щоб відкрити деталі",
+        "client_updated" to "Клієнт Dota 2 оновлено",
+        "new_build" to "Нова збірка",
+        "event_updated" to "Оновлено подію",
+        "patch_updated" to "Оновлено патч",
+        "news_updated" to "Оновлено новину",
+        "new_news" to "Новий запис у новинах Dota 2.",
+    )
+}

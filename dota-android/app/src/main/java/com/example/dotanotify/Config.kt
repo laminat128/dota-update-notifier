@@ -14,6 +14,8 @@ object Config {
     const val KEY_LAST_ERROR = "last_error"
     const val KEY_LAST_TITLE = "last_title"
     const val KEY_HISTORY = "event_history"
+    const val KEY_LANGUAGE = "language"
+    const val KEY_THEME = "theme"
     const val CHANNEL_ID = "dota_updates"
     const val PATCHES_URL = "https://www.dota2.com/patches"
     const val BUILD_URL = "https://api.steamcmd.net/v1/info/570"

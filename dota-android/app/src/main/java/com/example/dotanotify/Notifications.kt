@@ -17,27 +17,27 @@ object Notifications {
             val manager = context.getSystemService(NotificationManager::class.java)
             val channel = NotificationChannel(
                 Config.CHANNEL_ID,
-                "Обновления Dota 2",
+                L10n.t(context, "channel_name"),
                 NotificationManager.IMPORTANCE_HIGH,
             )
-            channel.description = "Новые патчи и обновления клиента Dota 2"
+            channel.description = L10n.t(context, "channel_description")
             channel.enableVibration(true)
             manager.createNotificationChannel(channel)
         }
     }
 
     fun show(context: Context, event: JSONObject) {
-        val title = event.optString("title", "Обновление Dota 2")
+        val title = event.optString("title", L10n.t(context, "updates"))
         val text = event.optString("text", "")
         val url = event.optString("url", Config.PATCHES_URL).ifBlank { Config.PATCHES_URL }
-        publish(context, title.ifBlank { "Обновление Dota 2" }, text, url, event.optString("id"))
+        publish(context, title.ifBlank { L10n.t(context, "updates") }, text, url, event.optString("id"))
     }
 
     fun test(context: Context) {
         publish(
             context,
-            "Тестовое уведомление",
-            "Так будет выглядеть уведомление о новом патче Dota 2.",
+            L10n.t(context, "test_title"),
+            L10n.t(context, "test_text"),
             Config.PATCHES_URL,
             "test-${System.currentTimeMillis()}",
         )
@@ -61,12 +61,12 @@ object Notifications {
             .setSmallIcon(R.drawable.ic_stat_pudge)
             .setLargeIcon(photo)
             .setContentTitle(title)
-            .setContentText(text.ifBlank { "Нажмите, чтобы открыть подробности" })
+            .setContentText(text.ifBlank { L10n.t(context, "open_details") })
             .setStyle(
                 Notification.BigPictureStyle()
                     .bigPicture(photo)
                     .setBigContentTitle(title)
-                    .setSummaryText(text.ifBlank { "Нажмите, чтобы открыть подробности" }),
+                    .setSummaryText(text.ifBlank { L10n.t(context, "open_details") }),
             )
             .setContentIntent(pending)
             .setAutoCancel(true)

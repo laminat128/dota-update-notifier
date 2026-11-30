@@ -66,13 +66,13 @@ object DirectChecker {
                     val kind = classify(item)
                     val updated = state.known.containsKey(key)
                     val title = when {
-                        updated && kind == "event" -> "Обновлён ивент: ${item.title}"
-                        updated && kind == "patch" -> "Обновлён патч: ${item.title}"
-                        updated -> "Обновлена новость: ${item.title}"
+                        updated && kind == "event" -> "${L10n.t(context, "event_updated")}: ${item.title}"
+                        updated && kind == "patch" -> "${L10n.t(context, "patch_updated")}: ${item.title}"
+                        updated -> "${L10n.t(context, "news_updated")}: ${item.title}"
                         else -> item.title
                     }
                     val text = item.text.takeIf { it.isNotBlank() }
-                        ?: "Новая запись в новостях Dota 2."
+                        ?: L10n.t(context, "new_news")
                     fresh += event(
                         "news-$key-$digest",
                         kind,
@@ -89,8 +89,8 @@ object DirectChecker {
                 fresh += event(
                     "build-$buildId-$buildTime",
                     "build",
-                    "Обновлён клиент Dota 2",
-                    "Новая сборка $buildId.",
+                    L10n.t(context, "client_updated"),
+                    "${L10n.t(context, "new_build")} $buildId.",
                     Config.PATCHES_URL,
                     buildTime,
                     buildId,

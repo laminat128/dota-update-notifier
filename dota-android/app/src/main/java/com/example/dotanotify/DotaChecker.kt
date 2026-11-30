@@ -65,8 +65,8 @@ object DotaChecker {
         val errorText = errors.joinToString("; ")
         val newStatus = when {
             fresh.isNotEmpty() -> fresh.joinToString("; ") { it.optString("title") }
-            errorText.isNotBlank() -> "Ошибка проверки"
-            else -> "Обновлений нет"
+            errorText.isNotBlank() -> L10n.t(context, "check_error")
+            else -> L10n.t(context, "no_updates")
         }
 
         // Каждая проверка — отдельная запись в истории, даже если обновлений нет.
