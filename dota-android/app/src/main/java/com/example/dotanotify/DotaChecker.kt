@@ -76,9 +76,15 @@ object DotaChecker {
         }
 
         val errorText = errors.joinToString("; ")
+        val isNetworkError = errors.isNotEmpty() && errors.all { isNetworkIssue(it) }
+        val displayError = when {
+            errorText.isBlank() -> ""
+            isNetworkError -> L10n.t(context, "no_internet")
+            else -> L10n.t(context, "check_error")
+        }
         val newStatus = when {
             fresh.isNotEmpty() -> fresh.joinToString("; ") { it.optString("title") }
-            errorText.isNotBlank() -> L10n.t(context, "check_error")
+            displayError.isNotBlank() -> displayError
             else -> L10n.t(context, "no_updates")
         }
 
@@ -92,11 +98,11 @@ object DotaChecker {
                 ?: prefs.getString(Config.KEY_LAST_ID, "") ?: "")
             .putString(Config.KEY_LAST_TITLE, newStatus)
             .putString(Config.KEY_LAST_CHECK, checkedAt)
-            .putString(Config.KEY_LAST_ERROR, errorText)
+            .putString(Config.KEY_LAST_ERROR, if (displayError.isNotBlank()) displayError else "")
             .apply()
 
         fresh.forEach { Notifications.show(context, it) }
-        return CheckResult(fresh.size, errorText.ifBlank { null }, checkedAt)
+        return CheckResult(fresh.size, displayError.ifBlank { null }, checkedAt)
     }
 
     fun history(context: Context): List<Pair<String, String>> {
@@ -143,5 +149,21 @@ object DotaChecker {
             @Suppress("DEPRECATION")
             cm.activeNetworkInfo?.isConnected == true
         }
+    }
+
+    private fun isNetworkIssue(text: String): Boolean {
+        val t = text.lowercase()
+        return t.contains("unknownhost") ||
+            t.contains("unable to resolve host") ||
+            t.contains("no address associated") ||
+            t.contains("sslhandshake") ||
+            t.contains("connection closed") ||
+            t.contains("connectexception") ||
+            t.contains("sockettimeout") ||
+            t.contains("socketexception") ||
+            t.contains("econnreset") ||
+            t.contains("network is unreachable") ||
+            t.contains("failed to connect") ||
+            t.contains("timed out")
     }
 }

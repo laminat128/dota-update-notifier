@@ -134,8 +134,6 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         refreshStatus()
                         val message = when {
-                            result.error != null && result.error != L10n.t(this@MainActivity, "no_internet") ->
-                                "${L10n.t(this@MainActivity, "error_prefix")}: ${result.error}"
                             result.error != null -> result.error
                             result.count > 0 -> "${L10n.t(this@MainActivity, "new_events")}: ${result.count}"
                             else -> L10n.t(this@MainActivity, "no_updates")
@@ -315,10 +313,11 @@ class MainActivity : Activity() {
         val check = prefs.getString(Config.KEY_LAST_CHECK, "") ?: ""
         val last = L10n.localizeStored(this, prefs.getString(Config.KEY_LAST_TITLE, "") ?: "")
         val error = prefs.getString(Config.KEY_LAST_ERROR, "") ?: ""
+        val localizedError = L10n.localizeStored(this, error)
         status.text = buildString {
             append(L10n.t(this@MainActivity, "check_line")).append("\n\n")
             append("${L10n.t(this@MainActivity, "last_check")}: ").append(check.ifBlank { L10n.t(this@MainActivity, "never") }).append("\n")
-            if (error.isNotBlank()) append("${L10n.t(this@MainActivity, "error_prefix")}: $error\n")
+            if (localizedError.isNotBlank() && localizedError != last) append("$localizedError\n")
         }
         val value = last.ifBlank { "—" }
         val text = "${L10n.t(this, "last_event")}: $value"
