@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Предпросмотр приложения «Dota Update»</title>
+<style>
+  :root{
+    --screen-bg:#ffffff;
+    --text:#212121;
+    --muted:#5f6368;
+    --accent:#3f51b5;
+    --btn-bg:#e8e8e8;
+    --btn-text:#212121;
+    --field-bg:#ffffff;
+    --field-border:#9aa0a6;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:28px; background:#12161d; color:#e8eef6;
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  h1{margin:0 0 6px;font-size:24px}
+  .lead{color:#9fb0c3;margin:0 0 24px;max-width:900px}
+  .wrap{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+  .phone{
+    width:390px;height:844px;border-radius:44px;padding:12px;
+    background:linear-gradient(145deg,#2c3440,#0d1117);
+    box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 0 0 2px #3b4654;
+    position:relative;flex:0 0 auto;
+  }
+  .screen{
+    width:100%;height:100%;border-radius:34px;overflow:hidden;
+    background:var(--screen-bg);color:var(--text);
+    display:flex;flex-direction:column;position:relative;
+    transition:background .2s,color .2s;
+  }
+  .statusbar{
+    height:34px;padding:10px 26px 0;display:flex;justify-content:space-between;
+    font-size:12px;font-weight:600;color:var(--muted)
+  }
+  .notch{
+    position:absolute;top:12px;left:50%;transform:translateX(-50%);
+    width:118px;height:26px;background:#0b0e13;border-radius:0 0 16px 16px;z-index:3
+  }
+  .content{padding:48px 48px 48px;overflow:auto;flex:1}
+  .title{font-size:22px;font-weight:500;margin:0 0 32px}
+  .status{font-size:15px;margin:0 0 32px;white-space:pre-line}
+  .label{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .field{
+    width:100%;padding:12px 10px;border:1px solid var(--field-border);
+    border-radius:4px;background:var(--field-bg);color:var(--text);
+    font-size:14px;margin-bottom:12px;word-break:break-all;
+  }
+  .btn{
+    display:block;width:100%;padding:12px 14px;margin:0 0 12px;
+    border:0;border-radius:4px;background:var(--btn-bg);color:var(--btn-text);
+    font-size:14px;font-weight:500;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.18)
+  }
+  .btn.primary{background:var(--accent);color:#fff}
+  .panel{
+    background:#1b222c;border:1px solid #2c3846;border-radius:16px;padding:20px;
+    width:340px;flex:0 0 auto
+  }
+  .panel h2{margin:0 0 14px;font-size:17px}
+  .row{display:flex;align-items:center;justify-content:space-between;margin:10px 0;gap:10px}
+  .row label{color:#b9c7d6;font-size:13px}
+  input[type=color]{width:54px;height:34px;border:0;background:none;padding:0;cursor:pointer}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .preset{
+    background:#273344;color:#dce7f3;border:1px solid #3a4a5e;border-radius:20px;
+    padding:7px 12px;font-size:12px;cursor:pointer
+  }
+  .preset:hover{background:#31415a}
+  .note{margin-top:18px;color:#8fa1b5;font-size:12px}
+  code{background:#0e141c;padding:2px 5px;border-radius:4px;color:#ffd479}
+  .icons{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}
+  .iconcard{background:#1b222c;border:1px solid #2c3846;border-radius:14px;padding:16px;text-align:center;width:150px}
+  .iconcard img{width:64px;height:64px;image-rendering:pixelated;background:#374151;border-radius:12px;padding:10px}
+  .iconcard svg{width:64px;height:64px}
+  .iconcard div{font-size:12px;color:#9fb0c3;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>Как выглядит «Dota Update» на телефоне</h1>
+<p class="lead">
+  Слева — точная раскладка текущего экрана из <code>MainActivity.kt</code>
+  (тема <code>Theme.Material.Light.NoActionBar</code>, отступы 48, размеры текста 22/15/13).
+  Справа можно менять цвета и сразу видеть результат. Цвета «как сейчас» приблизительные:
+  платформенная тема Android слегка отличается на разных версиях.
+</p>
+
+<div class="wrap">
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="statusbar"><span>9:41</span><span>▮▮▮ ▰</span></div>
+      <div class="content">
+        <h2 class="title">Обновления Dota 2</h2>
+        <div class="status">Проверка каждые 15 минут, в том числе при выключенном ПК.
+
+Последняя проверка: 30.11.2026 03:10
+Последнее событие: 7.42a Gameplay Patch</div>
+        <div class="label">Адрес JSON (при желании замените)</div>
+        <div class="field">https://raw.githubusercontent.com/laminat128/dota-update-notifier/main/dota-events.json</div>
+        <div class="btn">Сохранить адрес</div>
+        <div class="btn primary">Проверить сейчас</div>
+        <div class="btn">Тестовое уведомление</div>
+        <div class="btn">Открыть патчноуты</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Цвета (живой предпросмотр)</h2>
+      <div class="row"><label>Фон экрана</label><input type="color" id="c-bg" value="#ffffff"></div>
+      <div class="row"><label>Основной текст</label><input type="color" id="c-text" value="#212121"></div>
+      <div class="row"><label>Второстепенный текст</label><input type="color" id="c-muted" value="#5f6368"></div>
+      <div class="row"><label>Акцент / главная кнопка</label><input type="color" id="c-accent" value="#3f51b5"></div>
+      <div class="row"><label>Фон обычных кнопок</label><input type="color" id="c-btn" value="#e8e8e8"></div>
+      <div class="row"><label>Текст кнопок</label><input type="color" id="c-btntext" value="#212121"></div>
+      <div class="row"><label>Фон поля ввода</label><input type="color" id="c-field" value="#ffffff"></div>
+      <div class="row"><label>Граница поля</label><input type="color" id="c-border" value="#9aa0a6"></div>
+      <div class="presets">
+        <button class="preset" data-preset="default">Сейчас</button>
+        <button class="preset" data-preset="dota">Dota red</button>
+        <button class="preset" data-preset="steam">Steam blue</button>
+        <button class="preset" data-preset="dark">Тёмная</button>
+      </div>
+      <div class="note">Нажми на цвет — откроется палитра. Пресеты меняют все цвета сразу.</div>
+    </div>
+
+    <div class="panel" style="margin-top:20px">
+      <h2>Иконка</h2>
+      <div class="icons">
+        <div class="iconcard">
+          <img src="dota-android/app/src/main/res/drawable/ic_stat_dota.png" alt="текущая иконка уведомления">
+          <div>Сейчас: иконка уведомления<br>белый «!» 24×24</div>
+        </div>
+        <div class="iconcard">
+          <img src="app-icon-preview.png" alt="новая иконка приложения">
+          <div>Новая иконка приложения<br>из твоей фотографии</div>
+        </div>
+      </div>
+      <div class="note">
+        Launcher-иконка теперь задана через <code>android:icon="@mipmap/ic_launcher"</code>
+        и <code>android:roundIcon</code>. Фото обрезано в квадрат и уменьшено до 192×192.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const presets = {
+  default:{bg:'#ffffff',text:'#212121',muted:'#5f6368',accent:'#3f51b5',btn:'#e8e8e8',btnt:'#212121',field:'#ffffff',border:'#9aa0a6'},
+  dota:{bg:'#17191d',text:'#f2e9dc',muted:'#b9a995',accent:'#a32022',btn:'#2b2f36',btnt:'#f2e9dc',field:'#22262d',border:'#4a5260'},
+  steam:{bg:'#f7f9fc',text:'#1b2838',muted:'#5c6f86',accent:'#1b2838',btn:'#dfe7f1',btnt:'#1b2838',field:'#ffffff',border:'#8395aa'},
+  dark:{bg:'#12151a',text:'#e8eef6',muted:'#9fb0c3',accent:'#6750a4',btn:'#252c37',btnt:'#e8eef6',field:'#1b212a',border:'#3c4756'}
+};
+const map = {bg:'--screen-bg',text:'--text',muted:'--muted',accent:'--accent',btn:'--btn-bg',btnt:'--btn-text',field:'--field-bg',border:'--field-border'};
+const ids = {bg:'c-bg',text:'c-text',muted:'c-muted',accent:'c-accent',btn:'c-btn',btnt:'c-btntext',field:'c-field',border:'c-border'};
+function apply(name){
+  const p = presets[name];
+  for (const k in p){
+    document.documentElement.style.setProperty(map[k], p[k]);
+    document.getElementById(ids[k]).value = p[k];
+  }
+}
+Object.entries(ids).forEach(([k,id])=>{
+  document.getElementById(id).addEventListener('input', e=>{
+    document.documentElement.style.setProperty(map[k], e.target.value);
+  });
+});
+document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.preset)));
+</script>
+</body>
+</html>

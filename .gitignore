@@ -8,3 +8,4 @@ dota-android/.gradle/
 dota-android/app/build/
 *.apk
 *.zip
+dota-android/local.properties
