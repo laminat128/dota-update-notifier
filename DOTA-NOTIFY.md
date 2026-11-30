@@ -11,7 +11,7 @@
 
 ```
 Steam Web API + build ID клиента (570)
-            ↓  опрос раз в ~5 минут: AlarmManager + JobScheduler
+            ↓  опрос раз в ~5 минут: WorkManager + AlarmManager
        уведомление на телефоне
             ↑  резерв: GitHub Actions → dota-events.json (может опаздывать)
 ```
