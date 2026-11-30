@@ -48,7 +48,11 @@ object DirectChecker {
             return DirectResult(emptyList(), errors, false)
         }
 
-        val current = news.associate { key(it) to hash(it) }
+        val current = if (news.isNotEmpty()) {
+            news.associate { key(it) to hash(it) }
+        } else {
+            state.known
+        }
         val firstRun = !state.initialized
         val fresh = mutableListOf<JSONObject>()
 
