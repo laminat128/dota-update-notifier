@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.dotanotify"
         minSdk = 24
         targetSdk = 35
-        versionCode = 16
-        versionName = "0.8"
+        versionCode = 17
+        versionName = "0.9"
 
         //GitHub Actions подставляет owner/repo при сборке; в приложении адрес можно изменить.
         val repo = System.getenv("GITHUB_REPOSITORY") ?: "OWNER/REPO"

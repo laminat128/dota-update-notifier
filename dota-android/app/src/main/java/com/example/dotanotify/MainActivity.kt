@@ -38,6 +38,9 @@ class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private var appliedLang: String = ""
     private var appliedThemeLight: Boolean = false
+    private var versionTapCount = 0
+    private var versionTapLast = 0L
+    private var easterEggPlayer: MediaPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -208,6 +211,7 @@ class MainActivity : Activity() {
                 text = "v${BuildConfig.VERSION_NAME}"
                 textSize = 12f
                 setTextColor(palette.muted)
+                setOnClickListener { onVersionTap() }
             }, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -368,7 +372,31 @@ class MainActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    private fun onVersionTap() {
+        val now = System.currentTimeMillis()
+        if (now - versionTapLast > 1200) versionTapCount = 0
+        versionTapLast = now
+        versionTapCount++
+        if (versionTapCount >= 3) {
+            versionTapCount = 0
+            playEasterEgg()
+        }
+    }
+
+    private fun playEasterEgg() {
+        try {
+            easterEggPlayer?.release()
+            easterEggPlayer = MediaPlayer.create(this, R.raw.bababooey)?.apply {
+                setOnCompletionListener { it.release() }
+                start()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     override fun onDestroy() {
+        easterEggPlayer?.release()
+        easterEggPlayer = null
         executor.shutdownNow()
         super.onDestroy()
     }
