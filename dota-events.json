@@ -1,4 +1,275 @@
 {
-  "generated_at": "2026-11-30T00:00:00Z",
-  "events": []
+  "generated_at": "2026-11-30T00:53:17Z",
+  "events": [
+    {
+      "id": "news-1850460852979142-8e107f4e4062e8ae",
+      "type": "patch",
+      "title": "7.42a Gameplay Patch",
+      "text": "Patch 7.42a is out now and you can check out the patch notes here. In addition, we've recently addressed the following issues: Fixed a server crash related to the Tormentor dying Fixed a crash that sometimes occurred when building Ristul's ",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1850460852979142",
+      "time": "2026-11-24T23:39:04Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1849827110439479-7f48ebd560c70d8f",
+      "type": "patch",
+      "title": "New Dota 2 patch tries to help games end faster, adds an item that summons super creeps in every lane at once",
+      "text": "The longest game of Dota I've played was comfortably past the 70-minute mark. Matches that gloriously long-winded can be fun in small doses, but they can also be exhausting and infuriating—this is Dota we're talking about, after all. The la",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PC Gamer/1849827110439479",
+      "time": "2026-11-22T20:09:13Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1849827110428213-693992d81084f674",
+      "type": "patch",
+      "title": "Dota 2 patch 7.42 hauls Valve's MOBA out of the late-game sludge",
+      "text": "Valve's new Dota 2 7.42 patch notes are here, with major progression changes to speed up the late game, and a bunch of fresh hero abilities. Read the full story on PCGamesN: Dota 2 patch 7.42 hauls Valve's MOBA out of the late-game sludge",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1849827110428213",
+      "time": "2026-11-19T12:08:10Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1849827110426096-4eade7cab9988aef",
+      "type": "patch",
+      "title": "В Dota 2 вышел патч 7.42 - глобальные изменения механик, экономики и ландшафта",
+      "text": "Valve выпустила обновление 7.42 для Dota 2 — одно из самых масштабных за последнее время. Патч затрагивает почти все аспекты игры: от базовых характеристик героев и экономики до нейтральных крипов, предметов и ландшафта карты. Полный список",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849827110426096",
+      "time": "2026-11-18T21:18:41Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1849827110425804-51543e42e0855293",
+      "type": "patch",
+      "title": "7.42 Gameplay Update",
+      "text": "{STEAM_CLAN_LOC_IMAGE}/3703047/adf1013ad1d68cac20ef37fe8bdb5282c3d9c245.png Patch 7.42 is out now and you can check out the patch notes here. In addition, we've made the following improvements and bug fixes: Added functionality to bind hotk",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110425804",
+      "time": "2026-11-18T20:00:46Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1846018067925681-5a860da46b1f28af",
+      "type": "event",
+      "title": "В Dota 2 добавили сокровищницу Trove of Terror - новая аркана на Tidehunter и возвращение арканы Drow Ranger",
+      "text": "В Dota 2 вышла сокровищница Trove of Terror. Она принесла 19 косметических предметов, включая 15 наборов уровня Immortal и две арканы — для Drow Ranger и Tidehunter. Разработчики также добавили механику, снижающую риск неудачных открытий. О",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1846018067925681",
+      "time": "2026-10-07T10:15:07Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1846018067924633-de93c72e7a33e443",
+      "type": "event",
+      "title": "Inside the Trove of Terror",
+      "text": "Some time ago, a time now none of us can quite recall, we began to set our minds on matters of the monstrous. Our work has always concerned itself with the manufacture of frightening things, so there was no reason at that time for alarm.Unt",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1846018067924633",
+      "time": "2026-10-07T00:22:41Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1843481262705400-bdc1d142427e06aa",
+      "type": "patch",
+      "title": "7.41f Gameplay Patch",
+      "text": "Patch 7.41f is out now and you can check out the patch notes here. In addition, we've recently addressed the following issues: Fixed spot on map near the top Roshan Pit where a hero could hide within the geometry of the cave Fixed being abl",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1843481262705400",
+      "time": "2026-09-15T18:44:25Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1842212951298513-6e8ca20b4c6a1c80",
+      "type": "event",
+      "title": "The International 2026 Grand Champions",
+      "text": "Congratulations to Team Spirit, Grand Champions at The International 2026. After enduring a challenging year, Team Spirit regained their ultimate form just in time to take a five-game Grand Finals slugfest and claim the Aegis of Champions i",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1842212951298513",
+      "time": "2026-08-27T01:07:42Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1841579228666735-eab2559ebb435210",
+      "type": "news",
+      "title": "'Dude no joke looks like Hugh Jackman now': The internet is swooning over Gabe Newell's svelte new look at The International",
+      "text": "Valve honcho Gabe Newell recorded a video to kick off The International 2026, the latest edition of Valve's annual Dota 2 championship tournament, and as noticed by GamesRadar , the reaction to it is pleasingly wholesome... Read more.",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PC Gamer/1841579228666735",
+      "time": "2026-08-20T20:21:56Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1841579228661427-047fa21d92165d5b",
+      "type": "event",
+      "title": "The International Main Event",
+      "text": "The sixteen best Dota teams in the world spent the last week battling through an intense Group Stage, and now only eight contenders remain. In a matter of hours Team Vision, Team Liquid, Nigma Galaxy, Team Falcons, BoomBoys, Team Spirit, Ir",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1841579228661427",
+      "time": "2026-08-19T02:46:04Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1840944183772671-9b5b98813e855608",
+      "type": "event",
+      "title": "The International: Streams, Secret Shop, and More",
+      "text": "It's the final countdown: Players and talent have landed, and all of the pieces are falling into place to make Shanghai the center of the Dota universe for the next two weeks. It's time to finish crafting your fantasy rosters, lock in your ",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1840944183772671",
+      "time": "2026-08-12T00:28:39Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1839676055886687-a9a45e103b833de3",
+      "type": "patch",
+      "title": "Gameplay Patch 7.41e and Summer Scrub",
+      "text": "{STEAM_CLAN_LOC_IMAGE}/3703047/5179a724ee3987b0b0dab399b9ef2eaba7b2abf4.png The International approaches and we've just released an update that includes predictions, fantasy, supporter bundles, and a chance to prove your skills and win new ",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1839676055886687",
+      "time": "2026-07-30T23:58:15Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1839676055886685-cfa8b22c3b999cdf",
+      "type": "event",
+      "title": "The International: Predictions, Fantasy, and Supporter Bundles",
+      "text": "{STEAM_CLAN_LOC_IMAGE}/3703047/5c825b3d35627bfc4276c013745aa6fd4de935ea.png Nearly a year has passed since Team Falcons hoisted the Aegis of Champions as the final team standing in Hamburg. But that was last year's story, and the time has c",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1839676055886685",
+      "time": "2026-07-30T23:57:48Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1836506165566626-ef4bdbcd52a4bf08",
+      "type": "patch",
+      "title": "Dota 2 Update - 7/1/2026",
+      "text": "Over the past few days we've made various bug fixes and improvements: Dark Carnival Playing Regular and Turbo games now reward Scrap tickets. 6 Scrap can be traded for a Hero ticket of your choice. Regular games reward 2, Turbo games reward",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1836506165566626",
+      "time": "2026-07-01T23:26:01Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1836506165554448-81d01f86bb9d2dfe",
+      "type": "event",
+      "title": "Dota 2's Dark Carnival has begun, with a huge story chapter and five automaton hero personas",
+      "text": "At last, weeks of speculation and mystery can finally be put to bed: the Dota 2 Dark Carnival has begun. Valve's latest big event is here, and as many were hoping (myself included), it's a full-scale story campaign in a similar format to 20",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1836506165554448",
+      "time": "2026-06-26T15:55:18Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1836506165551627-0f13b465dd2fcd94",
+      "type": "event",
+      "title": "The Dark Carnival",
+      "text": "{STEAM_CLAN_LOC_IMAGE}/3703047/7942925df6ae43659acf60f2d2ff827461c02485.png Don't you hate it when you wake up in a prison car with no memory of how you got there and, worse, no way to escape, only to discover you've been captured by an evi",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1836506165551627",
+      "time": "2026-06-25T19:55:51Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1836506165551262-1db94f7c80b4a00e",
+      "type": "news",
+      "title": "After mysteriously vanishing from the game, Dota 2's Axe has been 'replaced' by a fake",
+      "text": "Dota 2 has a new hero - or should that be an old one? It's tough to be sure. If you logged into the Valve MOBA this week, you might have been surprised to find that Axe, one of its longest-standing and most iconic faces, was completely abse",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1836506165551262",
+      "time": "2026-06-25T16:27:45Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1835871199309769-bf3c650938e48731",
+      "type": "event",
+      "title": "Valve calls out Dota 2 dataminers desperate for Dark Carnival news: \"Why are you guys reading our variable names?\"",
+      "text": "Rumors of a new Dota 2 event called Dark Carnival have been swirling among the MOBA's community for several months, with the leading speculation being that Valve is preparing a new, large-scale feature in the vein of 2024's Crownfall. Latel",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1835871199309769",
+      "time": "2026-06-20T15:30:55Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1834602721190708-3a7d4080cc340936",
+      "type": "patch",
+      "title": "A new Dota 2 update buffs Nature's Prophet and Arc Warden, but everyone's talking about a mysterious Axe 'change'",
+      "text": "Fresh Dota 2 patch notes have just dropped, and that means the meta will start to creak and shift under the weight of Valve's latest balance adjustments. There are some welcome changes in Dota 2 update 7.41d, along with a few that I'm sure ",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1834602721190708",
+      "time": "2026-06-05T12:02:59Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1834602721189111-310687e2a7251fde",
+      "type": "patch",
+      "title": "7.41d Gameplay Patch",
+      "text": "Patch 7.41d is out now and you can check out the patch notes here. In addition, we've recently addressed the following issues: Fixed Greevils not spawning their equipped effects Fixed Earthshaker's Planetfall Arcana not tracking combos and ",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1834602721189111",
+      "time": "2026-06-05T00:45:14Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1833334318578495-068f68e3dd7ca85c",
+      "type": "event",
+      "title": "The International 2026 Ticket Sales",
+      "text": "{STEAM_CLAN_IMAGE}/3703047/882f6398bbe0c283cb33d57a3c18160c5d5a9f00.png In just a few short months, the finest Dota teams in the world will gather in Shanghai to battle for the Aegis of Champions in front of thousands of cheering fans. We'v",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1833334318578495",
+      "time": "2026-05-26T04:09:28Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1833334318578465-7d407a1a418d1ba0",
+      "type": "news",
+      "title": "The International 2026 Invitations and Qualifiers",
+      "text": "{STEAM_CLAN_IMAGE}/3703047/1477d1a3748ef268c4b431dd4af64cf4ad8ffdd7.png Throughout the year, Dota teams around the world battle to prove themselves worthy of direct invitation to The International — and a chance to compete for the Aegis of ",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1833334318578465",
+      "time": "2026-05-26T03:30:03Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1832065502811921-101fecf57cd52997",
+      "type": "patch",
+      "title": "Dota 2 patch 7.41c is awful news for Batrider and Puck, and keeps Roshan under wraps",
+      "text": "New Dota 2 7.41c patch notes have arrived to shake up the meta once again, and Valve is bringing some of the most impactful heroes in line with targeted nerfs across the roster. We're still recovering from the grand shakeup of 7.41, which r",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1832065502811921",
+      "time": "2026-05-07T12:20:03Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1832065502810383-592c50ca15550a0e",
+      "type": "patch",
+      "title": "7.41c Gameplay Patch",
+      "text": "Patch 7.41c is out now and you can check out the patch notes here. In addition, over the last few days we've addressed the following issues: Fixed illusions not duplicating the correct level of neutral item enchantment Fixed Bloodstone's Bl",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1832065502810383",
+      "time": "2026-05-06T22:17:55Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1831432155579907-19d353f994bf4c53",
+      "type": "patch",
+      "title": "Beloved Dota 2 esports team Heroic has just disbanded, saying it's a \"tough game to commercialize\"",
+      "text": "Dota 2 esports is in an odd place. Once the premier sphere, it's been overtaken by the mammoth that is League of Legends - a beast that isn't showing any signs of slowing down. While Dota 2 remains huge in the East, its Western appeal has s",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1831432155579907",
+      "time": "2026-05-05T12:09:08Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1831432155578766-9677fb46846d8b90",
+      "type": "event",
+      "title": "The International Team Registration",
+      "text": "{STEAM_CLAN_IMAGE}/3703047/221cbdb6394fb7f0d037aada83d1312b0f59f869.png The International is getting closer. After many years, Dota's ultimate proving ground is returning to China and returning to August, which is now just a few short month",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1831432155578766",
+      "time": "2026-05-04T22:12:15Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1831432155572324-020b16b846601675",
+      "type": "news",
+      "title": "Remember when OpenAI beat humans in Dota 2? Turns out that was partly thanks to when Elon Musk 'personally called [Satya] Nadella' to secure a load of discounted Microsoft computing power",
+      "text": "OpenAI is now one of the world's most talked-about companies, and the ongoing legal spat between co-founders Elon Musk and Sam Altman has resulted in some truly juicy revelations around exactly what was going on in the firm's earliest years",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PC Gamer/1831432155572324",
+      "time": "2026-05-01T19:30:32Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1829528821304191-6867a2710e7cc6e5",
+      "type": "patch",
+      "title": "Dota 2 patch 7.41b puts a stop to Meepo's reign of terror as Valve locks in its new meta",
+      "text": "Big balance updates can often have long-reaching ramifications, and Dota 2 patch 7.41b is Valve's second follow-up to the massive overhaul that saw the removal of Facets from the MOBA . Since then we've seen the climax of the ESL One Birmin",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1829528821304191",
+      "time": "2026-04-08T12:35:13Z",
+      "build_id": null
+    },
+    {
+      "id": "news-1828894815568310-2d70f8975f27169b",
+      "type": "patch",
+      "title": "7.41b Gameplay Patch",
+      "text": "Patch 7.41b is out now and you can check out the patch notes here.",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1828894815568310",
+      "time": "2026-04-07T20:24:46Z",
+      "build_id": null
+    }
+  ]
 }
