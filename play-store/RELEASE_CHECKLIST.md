@@ -5,7 +5,8 @@
 - [x] PRIVACY_POLICY.md added.
 - [x] RU/EN store listing drafts added.
 - [x] Release build signs with a stable keystore in GitHub Actions.
-- [x] Version bumped to 0.9 (versionCode 17).
+- [x] Version bumped to 1.4.0 (versionCode 22).
+- [x] Persistent background check service added (`foregroundServiceType="dataSync"`).
 
 ## Required before Play Console upload
 - [ ] **Change package name/applicationId** from `com.example.dotanotify` to a unique owned id, e.g. `com.laminat128.dotaupdater`. `com.example.*` is not suitable for Play release.
@@ -20,6 +21,7 @@
 - [ ] **App access**: all functionality available, no login.
 - [ ] **Target audience & content**: not designed for children unless you complete child policy requirements.
 - [ ] **Foreground service / background work declaration** if Play requests justification for background checks/notifications; explain user-visible update notifications.
+- [ ] **Foreground service type `dataSync`**: declare it in Play Console and explain periodic update checks. On Android 15 a `dataSync` FGS is limited to ~6 hours per 24 hours; WorkManager and the alarm remain as fallback.
 - [ ] **Permissions review**: justify `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` carefully; Play may restrict this permission. Consider removing before store release and relying on user-managed battery settings.
 - [ ] **Store assets**: 512x512 icon, 1024x500 feature graphic, phone screenshots, short/full descriptions, contact email/site.
 - [ ] **Trademark disclaimer** in listing: unofficial fan app, not affiliated with Valve/Steam/Dota 2.
