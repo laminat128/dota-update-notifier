@@ -5,7 +5,7 @@
 - [x] PRIVACY_POLICY.md added.
 - [x] RU/EN store listing drafts added.
 - [x] Release build signs with a stable keystore in GitHub Actions.
-- [x] Version bumped to 1.4.0 (versionCode 22).
+- [x] Version bumped to 1.5.0 (versionCode 23).
 - [x] Persistent background check service added (`foregroundServiceType="dataSync"`).
 
 ## Required before Play Console upload
