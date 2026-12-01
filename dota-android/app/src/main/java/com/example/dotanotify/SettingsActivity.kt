@@ -1,13 +1,17 @@
 package com.example.dotanotify
 
 import android.app.Activity
+import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -55,15 +59,7 @@ class SettingsActivity : Activity() {
 
         content.addView(space(24))
         content.addView(sectionTitle(L10n.t(this, "language")))
-        content.addView(actionButton(languageLabel()) {
-            val next = when (L10n.language(this)) {
-                "ru" -> "en"
-                "en" -> "uk"
-                else -> "ru"
-            }
-            L10n.setLanguage(this, next)
-            changed()
-        })
+        content.addView(actionButton(languageLabel()) { showLanguageSheet() })
 
         content.addView(space(24))
         content.addView(sectionTitle(L10n.t(this, "theme")))
@@ -155,6 +151,87 @@ class SettingsActivity : Activity() {
         "en" -> "${L10n.t(this, "language")}: English"
         "uk" -> "${L10n.t(this, "language")}: Українська"
         else -> "${L10n.t(this, "language")}: Русский"
+    }
+
+    /** Шторка выбора языка: открывается снизу по нажатию на кнопку языка. */
+    private fun showLanguageSheet() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(palette.surface)
+                cornerRadii = floatArrayOf(
+                    dp(20).toFloat(), dp(20).toFloat(),
+                    dp(20).toFloat(), dp(20).toFloat(),
+                    0f, 0f, 0f, 0f,
+                )
+            }
+            setPadding(dp(20), dp(10), dp(20), dp(20))
+        }
+
+        // «Ручка» как у системных шторок.
+        root.addView(View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(2).toFloat()
+                setColor(palette.border)
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(16)
+            }
+        })
+
+        root.addView(TextView(this).apply {
+            text = L10n.t(this@SettingsActivity, "language")
+            textSize = 18f
+            setTextColor(palette.text)
+            setPadding(0, 0, 0, dp(12))
+        })
+
+        val current = L10n.language(this)
+        val languages = listOf(
+            "ru" to L10n.t(this, "lang_ru"),
+            "en" to L10n.t(this, "lang_en"),
+            "uk" to L10n.t(this, "lang_uk"),
+        )
+        for ((code, label) in languages) {
+            val selected = code == current
+            root.addView(Button(this).apply {
+                text = if (selected) "✓ $label" else label
+                textSize = 15f
+                isAllCaps = false
+                setTextColor(if (selected) Color.WHITE else palette.text)
+                background = rounded(
+                    if (selected) palette.accent else palette.button,
+                    if (selected) null else palette.border,
+                )
+                setOnClickListener {
+                    dialog.setOnDismissListener {
+                        L10n.setLanguage(this@SettingsActivity, code)
+                        changed()
+                    }
+                    dialog.dismiss()
+                }
+            })
+            root.addView(space(8))
+        }
+
+        root.addView(space(4))
+        root.addView(actionButton(L10n.t(this, "close")) { dialog.dismiss() })
+
+        dialog.setContentView(root)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.window?.apply {
+            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.BOTTOM)
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setWindowAnimations(R.style.BottomSheetAnimation)
+        }
+        dialog.show()
     }
 
     private fun showDialog(title: String, body: String) {

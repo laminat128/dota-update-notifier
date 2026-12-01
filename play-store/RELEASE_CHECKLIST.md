@@ -5,7 +5,7 @@
 - [x] PRIVACY_POLICY.md added.
 - [x] RU/EN store listing drafts added.
 - [x] Release build signs with a stable keystore in GitHub Actions.
-- [x] Version bumped to 1.6 (versionCode 25). Version numbers always have two parts (`1.6`, `1.7` …), +0.1 per change.
+- [x] Version bumped to 1.7 (versionCode 26). Version numbers always have two parts (`1.7`, `1.8` …), +0.1 per change.
 - [x] Persistent background check service added (`foregroundServiceType="dataSync"`).
 
 ## Required before Play Console upload
