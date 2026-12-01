@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -56,6 +57,21 @@ object ButtonFx {
             addState(intArrayOf(), released)
         }
         button.translationZ = rise
+
+        val drawable = button.background as? PressedDrawable ?: return
+        button.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    drawable.press()
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    drawable.release()
+                    true
+                }
+                else -> false
+            }
+        }
     }
 
     private fun blend(color: Int, other: Int, amount: Float): Int {
@@ -145,14 +161,15 @@ object ButtonFx {
         }
 
         override fun setColorFilter(colorFilter: ColorFilter?) {
-            super.setColorFilter(colorFilter)
         }
 
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
-        protected override fun onStateChanged(state: IntArray) {
-            super.onStateChanged(state)
-            val target = if (state.contains(android.R.attr.state_pressed)) 1f else 0f
+        fun press() = animateTo(1f)
+
+        fun release() = animateTo(0f)
+
+        private fun animateTo(target: Float) {
             if (target == progress && animator?.isRunning != true) return
             animator?.cancel()
             animator = ValueAnimator.ofFloat(progress, target).apply {
