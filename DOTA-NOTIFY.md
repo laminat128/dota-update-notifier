@@ -78,7 +78,8 @@ Telegram блокирует `.apk` и может писать «empty and can't 
 `com.example.dotanotify.legacy`, поэтому ставится **рядом** с текущим приложением
 и не перезаписывает его. В лаунчере он называется **Dota Update 1.0**.
 
-Файл: `DotaUpdater первая версия.apk`, постоянная ссылка:
+Файл: `DotaUpdater первая версия.apk` (для Telegram — `DotaUpdater первая версия.zip`,
+тот же файл побайтово), постоянная ссылка:
 https://github.com/laminat128/dota-update-notifier/releases/download/dota-apk-latest/dota-update-first.apk
 
 Начиная с 0.6 APK подписывается **одним постоянным ключом** (keystore хранится в
