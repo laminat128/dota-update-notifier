@@ -5,7 +5,7 @@
 - [x] PRIVACY_POLICY.md added.
 - [x] RU/EN store listing drafts added.
 - [x] Release build signs with a stable keystore in GitHub Actions.
-- [x] Version bumped to 1.6d (versionCode 30). Dota-style scheme: `1.6` → `1.6a` → `1.6b` → `1.7`. +0.1 for major additions/big fixes, letter for minor changes.
+- [x] Version bumped to 1.6c (versionCode 29). Dota-style scheme: `1.6` → `1.6a` → `1.6b` → `1.7`. +0.1 for major additions/big fixes, letter for minor changes.
 - [x] Persistent background check service added (`foregroundServiceType="dataSync"`).
 
 ## Required before Play Console upload
