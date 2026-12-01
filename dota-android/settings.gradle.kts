@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "DotaNotify"
-include(":app")
+include(":app", ":legacy")

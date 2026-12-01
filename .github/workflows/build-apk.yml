@@ -38,22 +38,26 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease --no-daemon
+        run: ./gradlew :app:assembleRelease :app:bundleRelease :legacy:assembleRelease --no-daemon
 
       - name: Переименовать артефакты
         run: |
           cp dota-android/app/build/outputs/apk/release/app-release.apk dota-update-notifier.apk
           cp dota-android/app/build/outputs/bundle/release/app-release.aab dota-update-notifier.aab
+          cp dota-android/legacy/build/outputs/apk/release/legacy-release.apk dota-update-first.apk
 
       - name: Загрузить APK и AAB в релиз (постоянная ссылка)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: dota-apk-latest
           name: Dota Update Notifier
-          body: "Лёгкое Android-приложение: уведомляет о новых патчах и сборках Dota 2. APK — для прямой установки, AAB — для Play Console."
+          body: |
+            Лёгкое Android-приложение: уведомляет о новых патчах и сборках Dota 2. APK — для прямой установки, AAB — для Play Console.
+            `dota-update-first.apk` — первая версия приложения для сравнения (ставится рядом с текущей).
           files: |
             dota-update-notifier.apk
             dota-update-notifier.aab
+            dota-update-first.apk
 
       - name: Загрузить артефакты
         uses: actions/upload-artifact@v4
@@ -62,3 +66,4 @@ jobs:
           path: |
             dota-update-notifier.apk
             dota-update-notifier.aab
+            dota-update-first.apk
