@@ -7,7 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.Drawable
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
@@ -390,13 +390,8 @@ class MainActivity : Activity() {
         )
     }
 
-    private fun rounded(fill: Int, stroke: Int? = null): GradientDrawable =
-        GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(12).toFloat()
-            setColor(fill)
-            if (stroke != null) setStroke(dp(2), stroke)
-        }
+    private fun rounded(fill: Int, stroke: Int? = null): Drawable =
+        ButtonFx.background(this, fill, stroke, dp(12).toFloat())
 
     private fun space(height: Int) = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(

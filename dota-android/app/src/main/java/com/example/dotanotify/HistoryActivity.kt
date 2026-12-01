@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -210,13 +210,8 @@ class HistoryActivity : Activity() {
     private fun isClientUpdate(title: String): Boolean =
         Regex("(Обновл[её]н клиент|client updated|оновлено)", RegexOption.IGNORE_CASE).containsMatchIn(title)
 
-    private fun rounded(fill: Int, stroke: Int? = null): GradientDrawable =
-        GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(12).toFloat()
-            setColor(fill)
-            if (stroke != null) setStroke(dp(2), stroke)
-        }
+    private fun rounded(fill: Int, stroke: Int? = null): Drawable =
+        ButtonFx.background(this, fill, stroke, dp(12).toFloat())
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

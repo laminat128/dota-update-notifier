@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
@@ -320,13 +321,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """.trimIndent()
 
-    private fun rounded(fill: Int, stroke: Int? = null): GradientDrawable =
-        GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(12).toFloat()
-            setColor(fill)
-            if (stroke != null) setStroke(dp(2), stroke)
-        }
+    private fun rounded(fill: Int, stroke: Int? = null): Drawable =
+        ButtonFx.background(this, fill, stroke, dp(12).toFloat())
 
     private fun space(height: Int) = android.view.View(this).apply {
         layoutParams = LinearLayout.LayoutParams(
