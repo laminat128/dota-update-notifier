@@ -1,0 +1,4 @@
+# Библиотеки CUDA для faster-whisper (CTranslate2).
+# Нужны только на машинах с NVIDIA GPU и без системного CUDA.
+nvidia-cublas-cu12>=12.4
+nvidia-cudnn-cu12>=9.1,<10

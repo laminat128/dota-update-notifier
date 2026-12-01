@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MMR Steam (Dota 2)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg2: #111a2e;
+      --card: rgba(17, 26, 46, 0.82);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e8eefc;
+      --muted: #98a8c7;
+      --accent: #ff5a36;
+      --accent2: #ffb547;
+      --good: #39d98a;
+      --bad: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(255, 90, 54, 0.22), transparent 60%),
+        radial-gradient(900px 500px at 90% 0%, rgba(255, 181, 71, 0.16), transparent 55%),
+        radial-gradient(800px 500px at 50% 120%, rgba(79, 109, 245, 0.12), transparent 55%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .brand {
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-family: "Rajdhani", sans-serif;
+      font-weight: 700;
+      color: var(--accent2);
+      font-size: 14px;
+    }
+    h1 {
+      font-family: "Rajdhani", sans-serif;
+      font-size: clamp(34px, 5vw, 60px);
+      line-height: 0.95;
+      margin: 6px 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      color: var(--muted);
+      max-width: 62ch;
+      line-height: 1.55;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      backdrop-filter: blur(10px);
+    }
+    .search {
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .search-row { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    input {
+      width: 100%;
+      padding: 14px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(6, 10, 20, 0.65);
+      color: var(--text);
+      outline: none;
+      font-size: 16px;
+    }
+    input:focus {
+      border-color: rgba(255, 90, 54, 0.55);
+      box-shadow: 0 0 0 4px rgba(255, 90, 54, 0.12);
+    }
+    button {
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 90, 54, 0.5);
+      background: linear-gradient(135deg, rgba(255, 90, 54, 0.95), rgba(255, 181, 71, 0.95));
+      color: #140c08;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 180px;
+    }
+    button:disabled { opacity: 0.7; cursor: wait; }
+    .hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .status {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(6, 10, 20, 0.35);
+      display: none;
+    }
+    .status.show { display: block; }
+    .status.error {
+      border-color: rgba(255, 107, 107, 0.45);
+      color: #ffd2d2;
+      background: rgba(255, 107, 107, 0.08);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+    }
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      padding: 18px;
+    }
+    .profile {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .avatar {
+      width: 86px;
+      height: 86px;
+      border-radius: 18px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+    }
+    .pname {
+      font-family: "Rajdhani", sans-serif;
+      font-size: 34px;
+      line-height: 1;
+      margin: 0 0 6px;
+      letter-spacing: -0.01em;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .meta a { color: var(--accent2); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+    .stats {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      padding: 12px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(6, 10, 20, 0.35);
+    }
+    .k {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .v {
+      font-family: "Rajdhani", sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .v.small { font-size: 20px; font-weight: 600; }
+    .pillrow { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      background: rgba(6, 10, 20, 0.35);
+    }
+    .wl { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .wl .pill b { color: var(--text); font-weight: 600; }
+    .footer-note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      color: #d7e2ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand">Dota 2 / OpenDota</div>
+        <h1>Проверка MMR по Steam</h1>
+        <div class="sub">
+          Вставьте ссылку на профиль Steam, <code>SteamID64</code>, <code>[U:1:account_id]</code> или кастомный логин.
+          Данные берутся из OpenDota (публичный API). Для части игроков точный MMR приватен — тогда показываем
+          <b>медаль/rank_tier</b> и <b>Оценку MMR (computed_mmr)</b>, если OpenDota её посчитала.
+        </div>
+      </div>
+    </header>
+
+    <section class="panel search">
+      <div class="search-row">
+        <div>
+          <label for="q">Логин / ссылка / ID</label>
+          <input id="q" placeholder="Например: https://steamcommunity.com/id/dendi или 76561198076808958" autocomplete="off" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button id="go">Показать MMR</button>
+        </div>
+      </div>
+      <div class="hint">
+        Примеры: <code>https://steamcommunity.com/profiles/76561198076808958</code>, <code>[U:1:165432300]</code>, <code>dendi</code>.
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section class="grid">
+      <div class="panel card">
+        <div class="profile">
+          <img id="avatar" class="avatar" alt="" src="" />
+          <div style="flex:1; min-width: 220px;">
+            <div class="pname" id="name">—</div>
+            <div class="meta" id="meta">
+              Введите данные слева и нажмите «Показать MMR».
+            </div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="k">MMR (оценка OpenDota)</div>
+            <div class="v" id="mmr">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Медаль (rank_tier)</div>
+            <div class="v small" id="rank">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Лидерборд</div>
+            <div class="v small" id="lb">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Страна</div>
+            <div class="v small" id="cc">—</div>
+          </div>
+        </div>
+
+        <div class="pillrow" id="pills"></div>
+        <div class="wl" id="wl"></div>
+
+        <div class="footer-note" id="note">
+          Примечание: OpenDota может показывать <code>computed_mmr</code> как приблизительную оценку, если игрок играл ранкед и данные доступны.
+          Если у игрока скрыта статистика/нет публичных матчей, точного MMR может не быть.
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div class="brand" style="margin-bottom:10px;">Как это работает</div>
+        <div class="sub" style="max-width:none;">
+          <p style="margin-top:0;">Локальный сервер (<code>app.py</code>) принимает запрос, переводит Steam-логин в <code>account_id</code> (через Steam XML или прямо по ID) и запрашивает <code>api.opendota.com/api/players/&lt;id&gt;</code>.</p>
+          <p>Если вы хотите «настоящий» MMR из Dota 2 клиента для любого профиля — это обычно невозможно без доступа к аккаунту; OpenDota показывает то, что можно восстановить/оценить из матчей.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    function setStatus(msg, isError) {
+      const el = $('status');
+      if (!msg) { el.className = 'status'; el.textContent = ''; return; }
+      el.className = 'status show' + (isError ? ' error' : '');
+      el.textContent = msg;
+    }
+    function fmtNum(x) {
+      if (x === null || x === undefined || x === '') return '—';
+      const n = Number(x);
+      if (!Number.isFinite(n)) return '—';
+      return Math.round(n).toLocaleString('ru-RU');
+    }
+    function render(player) {
+      $('name').textContent = player.personaname || 'Без имени';
+      $('avatar').src = player.avatarfull || '';
+      const links = [];
+      if (player.profileurl) links.push(`<a href="${player.profileurl}" target="_blank" rel="noreferrer">Steam профиль</a>`);
+      links.push(`<a href="https://www.opendota.com/players/${player.account_id}" target="_blank" rel="noreferrer">OpenDota</a>`);
+      $('meta').innerHTML = [
+        `Account ID: <code>${player.account_id}</code>`,
+        `SteamID64: <code>${player.steamid64}</code>`,
+        links.join(' · '),
+      ].join('<br/>');
+
+      const mmrParts = [];
+      if (player.computed_mmr !== null && player.computed_mmr !== undefined) mmrParts.push(`computed_mmr: ${fmtNum(player.computed_mmr)}`);
+      if (player.mmr_estimate !== null && player.mmr_estimate !== undefined) mmrParts.push(`estimate: ${fmtNum(player.mmr_estimate)}`);
+      $('mmr').textContent = mmrParts.length ? mmrParts.join(' / ') : 'Нет данных (скрыто или не посчитано)';
+      $('rank').textContent = player.rank_label || '—';
+      $('lb').textContent = player.leaderboard_rank ? `#${player.leaderboard_rank}` : '—';
+      $('cc').textContent = player.loccountrycode || '—';
+
+      const pills = [];
+      if (player.rank_tier) pills.push(`rank_tier: <code>${player.rank_tier}</code>`);
+      if (player.profile_plus) pills.push(`Dota Plus`);
+      $('pills').innerHTML = pills.map(p => `<span class="pill">${p}</span>`).join('');
+
+      const w = (player.wins ?? null);
+      const l = (player.losses ?? null);
+      if (w !== null && l !== null) {
+        const total = (Number(w) || 0) + (Number(l) || 0);
+        const wr = total > 0 ? (Number(w) / total * 100) : 0;
+        $('wl').innerHTML = `
+          <span class="pill"><b>${fmtNum(w)}</b> побед</span>
+          <span class="pill"><b>${fmtNum(l)}</b> поражений</span>
+          <span class="pill"><b>${wr.toFixed(1).replace('.', ',')}%</b> винрейт</span>
+        `;
+      } else {
+        $('wl').innerHTML = '';
+      }
+    }
+    async function lookup() {
+      const q = $('q').value.trim();
+      if (!q) { setStatus('Введите логин, ссылку или ID.', true); return; }
+      $('go').disabled = true;
+      setStatus('Ищем профиль и запрашиваем OpenDota…', false);
+      try {
+        const url = `/api/lookup?q=${encodeURIComponent(q)}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data) {
+          throw new Error((data && data.error) ? data.error : `HTTP ${res.status}`);
+        }
+        if (!data.ok) throw new Error(data.error || 'Неизвестная ошибка');
+        render(data.player);
+        setStatus('', false);
+      } catch (e) {
+        setStatus(String(e.message || e), true);
+        $('name').textContent = '—';
+        $('avatar').src = '';
+        $('meta').textContent = 'Не удалось получить данные. Проверьте ввод и интернет.';
+        $('mmr').textContent = '—';
+        $('rank').textContent = '—';
+        $('lb').textContent = '—';
+        $('cc').textContent = '—';
+        $('pills').innerHTML = '';
+        $('wl').innerHTML = '';
+      } finally {
+        $('go').disabled = false;
+      }
+    }
+    $('go').addEventListener('click', lookup);
+    $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') lookup(); });
+  </script>
+</body>
+</html>

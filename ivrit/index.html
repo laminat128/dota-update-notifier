@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Иврит с нуля — тренажёр</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-flag">🇮🇱</span>
+      <div>
+        <h1>Иврит с нуля</h1>
+        <p>алфавит · чтение · первые слова</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="streak streak-zero" id="streakBadge"><span class="streak-fire">🔥</span> 0 дней</span>
+      <button type="button" class="btn ghost small" id="themeBtn" title="Сменить тему">🌙 Тема</button>
+      <button type="button" class="btn ghost small" id="resetBtn">Сбросить прогресс</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Разделы">
+    <button type="button" class="tab active" data-tab="home">Обзор</button>
+    <button type="button" class="tab" data-tab="cards">Карточки</button>
+    <button type="button" class="tab" data-tab="quiz">Тест</button>
+    <button type="button" class="tab" data-tab="read">Чтение</button>
+    <button type="button" class="tab" data-tab="practice">Практика</button>
+    <button type="button" class="tab" data-tab="alphabet">Алфавит</button>
+    <button type="button" class="tab" data-tab="plan">План</button>
+  </nav>
+
+  <main>
+    <!-- ОБЗОР -->
+    <section class="panel active" id="panel-home">
+      <div class="hero card">
+        <div>
+          <h2>Шalom! Начинаем 🇮🇱</h2>
+          <p>Урок 1: алфавит, огласовки и первые слова. Занимайся по 30 минут в день — прогресс сохраняется автоматически.</p>
+          <div class="hero-actions">
+            <button type="button" class="btn primary" data-go="cards">Повторять карточки</button>
+            <button type="button" class="btn" data-go="quiz">Пройти тест</button>
+          </div>
+        </div>
+        <div class="hero-word heb" dir="rtl">שָׁלוֹם</div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="card">
+        <div class="row wrap between">
+          <h3 style="margin:0">Активность за 7 дней</h3>
+          <span class="muted" id="weekTotal">0 действий</span>
+        </div>
+        <div class="chart" id="activityChart"></div>
+      </div>
+
+      <div class="card">
+        <h3>Как заниматься сегодня</h3>
+        <ol class="steps">
+          <li><b>5 мин</b> — повтори таблицу алфавита вслух (раздел «Алфавит»).</li>
+          <li><b>10 мин</b> — карточки: переворачивай и называй звук, не просто смотри.</li>
+          <li><b>10 мин</b> — тренажёр чтения: читай слоги и слова вслух.</li>
+          <li><b>5 мин</b> — тест. Ошибки сами попадут в карточки.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- КАРТОЧКИ -->
+    <section class="panel" id="panel-cards">
+      <div class="card">
+        <div class="row wrap between">
+          <div>
+            <h2>Карточки с повторением</h2>
+            <p class="muted">Помню → карточка вернётся позже. Не помню → вернётся через минуту.</p>
+          </div>
+          <label class="field">
+            <span>Колода</span>
+            <select id="deckFilter">
+              <option value="due">На сегодня</option>
+              <option value="all">Все подряд</option>
+              <option value="Буквы">Буквы</option>
+              <option value="Огласовки">Огласовки</option>
+              <option value="Конечные буквы">Конечные буквы</option>
+              <option value="Слова">Слова</option>
+              <option value="Ошибки из теста">Ошибки из теста</option>
+            </select>
+          </label>
+        </div>
+        <div class="progress"><div class="progress-bar" id="cardProgress"></div></div>
+        <p class="muted" id="cardInfo">Загрузка…</p>
+        <div id="cardStage"></div>
+      </div>
+    </section>
+
+    <!-- ТЕСТ -->
+    <section class="panel" id="panel-quiz">
+      <div class="card">
+        <div class="row wrap between">
+          <div>
+            <h2>Тест по уроку 1</h2>
+            <p class="muted">10 случайных вопросов из 13. После ответа сразу видно объяснение.</p>
+          </div>
+          <button type="button" class="btn primary" id="startQuizBtn">Начать тест</button>
+        </div>
+        <div id="quizStage">
+          <p class="muted">Нажми «Начать тест», когда будешь готов(а).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЧТЕНИЕ -->
+    <section class="panel" id="panel-read">
+      <div class="card">
+        <div class="row wrap between">
+          <div>
+            <h2>Тренажёр чтения</h2>
+            <p class="muted">Сначала прочитай вслух сам(а), потом открой ответ.</p>
+          </div>
+          <label class="field">
+            <span>Что тренируем</span>
+            <select id="readCat">
+              <option value="all">Всё подряд</option>
+              <option value="syllables">Слоги</option>
+              <option value="words">Слова</option>
+              <option value="dialogue">Диалог</option>
+            </select>
+          </label>
+        </div>
+        <div id="readStage"></div>
+      </div>
+    </section>
+
+    <!-- ПРАКТИКА -->
+    <section class="panel" id="panel-practice">
+      <div class="card">
+        <div class="row wrap between">
+          <div>
+            <h2>Практика</h2>
+            <p class="muted">Собирай слова из букв и выбирай перевод — закрепи то, что выучил.</p>
+          </div>
+          <div class="segmented" id="practiceModes">
+            <button type="button" class="btn small active" data-mode="build">Собери слово</button>
+            <button type="button" class="btn small" data-mode="choice">Выбери перевод</button>
+          </div>
+        </div>
+        <p class="muted" id="practiceScore"></p>
+        <div id="practiceStage"></div>
+      </div>
+    </section>
+
+    <!-- АЛФАВИТ -->
+    <section class="panel" id="panel-alphabet">
+      <div class="card">
+        <h2>Алфавит</h2>
+        <p class="muted">Нажми на букву — увидишь подробности и услышишь произношение (если в системе есть голос иврита).</p>
+        <div id="alphabetStage"></div>
+      </div>
+      <div class="card">
+        <h3>Конечные буквы</h3>
+        <div id="finalsStage"></div>
+      </div>
+      <div class="card">
+        <h3>Огласовки (נִיקּוּד)</h3>
+        <div id="nikudStage"></div>
+      </div>
+    </section>
+
+    <!-- ПЛАН -->
+    <section class="panel" id="panel-plan">
+      <div class="card">
+        <h2>План на первую неделю</h2>
+        <p class="muted">Отмечай выполненные дни. 30 минут в день — достаточно.</p>
+        <div class="progress"><div class="progress-bar" id="planProgress"></div></div>
+        <div id="planStage"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Данные хранятся только в этом браузере. Файлы можно спокойно копировать на флешку.</footer>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

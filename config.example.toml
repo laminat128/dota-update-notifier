@@ -1,0 +1,85 @@
+# =====================================================================
+#  Конфигурация Джарвиса. Скопируйте в config.toml и правьте под себя.
+#  Все параметры необязательны — ниже значения по умолчанию.
+# =====================================================================
+
+[audio]
+sample_rate = 16000
+# Индекс или часть имени устройства. Список: python -m jarvis --list-devices
+# input_device = "USB Audio"
+# output_device = "PCH"
+# Чувствительность: во сколько раз речь должна быть громче шума
+start_ratio = 2.8
+min_rms = 120.0
+silence_ms = 700          # тишина, завершающая фразу
+min_speech_ms = 300       # короче — игнорировать
+max_speech_s = 30.0
+
+[stt]
+engine = "auto"           # auto / faster-whisper / whisper
+model = "medium"          # для faster-whisper (если модель есть в кэше)
+model_path = "models/whisper/medium.pt"  # для openai-whisper
+device = "auto"           # auto / cuda / cpu
+compute_type = "float16"  # для GPU; для CPU автоматически int8
+language = "ru"
+beam_size = 1
+
+[tts]
+engine = "auto"                 # auto / piper / silero
+voice = "ru_RU-dmitri-medium"   # мужской голос Piper
+voices_dir = "models/piper"
+speed = 1.05
+volume = 1.0
+silero_model = "models/silero/v4_ru.pt"
+silero_speaker = "aidar"        # aidar/eugene (муж.), baya/kseniya/xenia (жен.)
+silero_sample_rate = 48000
+silero_device = "auto"          # auto / cuda / cpu
+
+[llm]
+provider = "ollama"             # ollama / openai
+base_url = "http://localhost:11434"
+model = "qwen2.5:7b"            # хорошо понимает русский и умеет инструменты
+temperature = 0.3
+history_turns = 8
+timeout = 180.0
+# Для provider = "openai":
+# base_url = "https://api.openai.com"
+# model = "gpt-4o-mini"
+# api_key = "sk-..."
+
+[wake]
+enabled = true
+words = ["джарвис", "jarvis", "джервис", "жарвис"]
+followup_s = 12.0        # после ответа можно говорить без триггера
+ack = "Слушаю."
+
+[behavior]
+name = "Джарвис"
+address = ""             # например "сэр" — будет добавляться в ответы
+city = ""                # пусто — погода по текущему IP
+confirm_dangerous = true # спрашивать перед выключением/командами
+allow_shell = false      # разрешить произвольные shell-команды
+greet = true
+verbose = true
+
+[tools]
+# Отключите ненужное, чтобы модель не пыталась это вызывать.
+enabled = [
+  "get_datetime",
+  "get_weather",
+  "open_application",
+  "open_url",
+  "web_search",
+  "set_volume",
+  "media_control",
+  "take_screenshot",
+  "system_status",
+  "set_timer",
+  "remember",
+  "recall",
+  "window_control",
+  "lock_screen",
+  "power",
+  "run_shell",
+]
+output_dir = "~/Pictures/Jarvis"
