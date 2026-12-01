@@ -7,6 +7,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
@@ -135,7 +136,21 @@ object ButtonFx {
             )
         }
 
-        override fun onStateChanged(state: IntArray) {
+        override fun setAlpha(alpha: Int) {
+            facePaint.alpha = alpha
+            shadowPaint.alpha = alpha
+            edgePaint.alpha = alpha
+            highlightPaint.alpha = alpha
+            invalidateSelf()
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            super.setColorFilter(colorFilter)
+        }
+
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+
+        protected override fun onStateChanged(state: IntArray) {
             super.onStateChanged(state)
             val target = if (state.contains(android.R.attr.state_pressed)) 1f else 0f
             if (target == progress && animator?.isRunning != true) return
@@ -149,15 +164,5 @@ object ButtonFx {
                 start()
             }
         }
-
-        override fun setAlpha(alpha: Int) {
-            facePaint.alpha = alpha
-            shadowPaint.alpha = alpha
-            edgePaint.alpha = alpha
-            highlightPaint.alpha = alpha
-            invalidateSelf()
-        }
-
-        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 }
