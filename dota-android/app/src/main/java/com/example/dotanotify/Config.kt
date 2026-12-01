@@ -3,7 +3,7 @@ package com.example.dotanotify
 object Config {
     const val JOB_ID = 1001
     const val ALARM_ID = 1002
-    const val CHECK_INTERVAL_MS = 5 * 60 * 1000L
+    const val CHECK_INTERVAL_MS = 8 * 60 * 1000L
     const val PREFS_NAME = "dota_notify"
     const val KEY_URL = "events_url"
     const val KEY_INITIALIZED = "initialized"

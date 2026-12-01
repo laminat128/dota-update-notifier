@@ -64,7 +64,7 @@ object L10n {
 
     private val RU = mapOf(
         "updates" to "DotaUpdater",
-        "check_line" to "Проверка Steam и JSON каждые 5 минут, в том числе при выключенном ПК.",
+        "check_line" to "Проверка Steam и JSON каждые 8 минут, в том числе при выключенном ПК.",
         "last_check" to "Последняя проверка",
         "never" to "ещё не было",
         "last_event" to "Последнее событие",
@@ -136,7 +136,7 @@ object L10n {
 
     private val EN = mapOf(
         "updates" to "DotaUpdater",
-        "check_line" to "Steam and JSON are checked every 5 minutes, even when your PC is off.",
+        "check_line" to "Steam and JSON are checked every 8 minutes, even when your PC is off.",
         "last_check" to "Last check",
         "never" to "not yet",
         "last_event" to "Last event",
@@ -208,7 +208,7 @@ object L10n {
 
     private val UK = mapOf(
         "updates" to "DotaUpdater",
-        "check_line" to "Перевірка Steam і JSON кожні 5 хвилин, навіть коли ПК вимкнено.",
+        "check_line" to "Перевірка Steam і JSON кожні 8 хвилин, навіть коли ПК вимкнено.",
         "last_check" to "Остання перевірка",
         "never" to "ще не було",
         "last_event" to "Остання подія",

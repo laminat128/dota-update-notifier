@@ -10,7 +10,7 @@ Notifications for Dota 2 patches, news, and client updates.
 DotaUpdater checks Dota 2 updates and sends notifications to your phone, even when your PC is off.
 
 Features:
-- Checks Steam API and Dota 2 client build changes about every 5 minutes.
+- Checks Steam API and Dota 2 client build changes about every 8 minutes.
 - Notifications for patches, news, events, and client build ID changes.
 - Check history with timestamp and result for every check.
 - Manual “Check now” button.
