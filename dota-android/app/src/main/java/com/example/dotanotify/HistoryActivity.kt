@@ -193,6 +193,7 @@ class HistoryActivity : Activity() {
             ).apply { setMargins(0, 0, dp(16), dp(12)) })
         }
         setContentView(root)
+        ButtonFx.setup(root)
     }
 
     override fun onResume() {
