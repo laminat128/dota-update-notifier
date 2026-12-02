@@ -44,7 +44,7 @@ class HistoryActivity : Activity() {
             textSize = 22f
             isAllCaps = false
             setTextColor(palette.text)
-            background = rounded(palette.field, palette.border)
+            background = buttonBg(palette.field, palette.border)
             setPadding(0, 0, 0, 0)
             minWidth = dp(48)
             minHeight = dp(48)
@@ -62,7 +62,7 @@ class HistoryActivity : Activity() {
             textSize = 22f
             isAllCaps = false
             setTextColor(palette.text)
-            background = rounded(palette.field, palette.border)
+            background = buttonBg(palette.field, palette.border)
             setPadding(0, 0, 0, 0)
             minWidth = dp(48)
             minHeight = dp(48)
@@ -193,6 +193,7 @@ class HistoryActivity : Activity() {
             ).apply { setMargins(0, 0, dp(16), dp(12)) })
         }
         setContentView(root)
+        ButtonFx.setup(root)
     }
 
     override fun onResume() {
@@ -211,6 +212,9 @@ class HistoryActivity : Activity() {
         Regex("(Обновл[её]н клиент|client updated|оновлено)", RegexOption.IGNORE_CASE).containsMatchIn(title)
 
     private fun rounded(fill: Int, stroke: Int? = null): Drawable =
+        ButtonFx.plain(this, fill, stroke, dp(12).toFloat())
+
+    private fun buttonBg(fill: Int, stroke: Int? = null): Drawable =
         ButtonFx.background(this, fill, stroke, dp(12).toFloat())
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Предпросмотр приложения «DotaUpdater 1.6c»</title>
+<title>Предпросмотр приложения «DotaUpdater 1.6d»</title>
 <style>
   :root{
     --screen-bg:#161616;
@@ -16,8 +16,16 @@
     --field-border:#39424d;
   }
   *{box-sizing:border-box}
-  button{transition:transform .08s ease, filter .08s ease}
-  button:active{transform:scale(.96);filter:brightness(.82)}
+  button{
+    box-shadow:0 4px 0 rgba(0,0,0,.5), 0 7px 14px rgba(0,0,0,.28);
+    transition:transform .09s ease, box-shadow .09s ease, filter .09s ease;
+    position:relative;
+  }
+  button:active{
+    transform:translateY(4px);
+    box-shadow:0 0 0 rgba(0,0,0,.5), inset 0 2px 6px rgba(0,0,0,.35);
+    filter:brightness(.86);
+  }
   body{
     margin:0; padding:28px; background:#12161d; color:#e8eef6;
     font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
@@ -160,7 +168,7 @@
 </style>
 </head>
 <body>
-<h1>Как выглядит «DotaUpdater 1.6c» на телефоне</h1>
+<h1>Как выглядит «DotaUpdater 1.6d» на телефоне</h1>
 <p class="lead">
   Слева — экран из <code>MainActivity.kt</code>: тёмная тема <code>Theme.Material.NoActionBar</code>,
   цвета из присланной фотографии, отступы 48, размеры текста 22/15/12. Проверка каждые 8 минут:
@@ -196,7 +204,7 @@
         <button class="btn">Тестовое уведомление</button>
         <button class="btn">Открыть патчноуты</button>
       </div>
-      <div class="version">v1.6c</div>
+      <div class="version">v1.6d</div>
     </div>
   </div>
 
@@ -218,7 +226,7 @@
         <div class="hist-row"><div class="hist-time">22:05</div><div class="hist-text gold">Обновлён клиент Dota 2<div class="hist-details gold">Что обновилось: сборка 15798765 → 15799999, ветка public, собрана 29 нояб. 2026 22:04.</div></div></div>
         <div class="hist-row"><div class="hist-time">21:40</div><div class="hist-text">Обновлений нет</div></div>
       </div>
-      <div class="version">v1.6c</div>
+      <div class="version">v1.6d</div>
     </div>
   </div>
 
@@ -237,7 +245,7 @@
         <button class="btn">Тёмная</button>
         <button class="btn primary">Светлая</button>
       </div>
-      <div class="version">v1.6c</div>
+      <div class="version">v1.6d</div>
       <div class="sheet-backdrop" id="langSheet">
         <div class="sheet">
           <div class="sheet-handle"></div>
@@ -276,7 +284,7 @@
         <div class="notif-row">
           <div class="notif-badge"><img src="notification-small-icon-preview.png" alt="иконка Pudge"></div>
           <div class="notif-body">
-            <div class="notif-app">DotaUpdater 1.6c</div>
+            <div class="notif-app">DotaUpdater 1.6d</div>
             <div class="notif-title">Обновлён клиент Dota 2</div>
             <div class="notif-text">Что обновилось: сборка 15799999 → 15801234, ветка public, собрана 1 дек. 2026 14:35.</div>
           </div>

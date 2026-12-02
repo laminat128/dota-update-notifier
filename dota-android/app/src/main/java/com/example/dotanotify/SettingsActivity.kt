@@ -44,7 +44,7 @@ class SettingsActivity : Activity() {
                 textSize = 22f
                 isAllCaps = false
                 setTextColor(palette.text)
-                background = rounded(palette.field, palette.border)
+                background = buttonBg(palette.field, palette.border)
                 setPadding(0, 0, 0, 0)
                 minWidth = dp(48)
                 minHeight = dp(48)
@@ -109,13 +109,15 @@ class SettingsActivity : Activity() {
         content.addView(space(12))
         content.addView(actionButton(L10n.t(this, "license")) { showDialog(L10n.t(this, "license"), licenseText()) })
 
-        setContentView(ScrollView(this).apply {
+        val root = ScrollView(this).apply {
             setBackgroundColor(palette.bg)
             addView(content, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
-        })
+        }
+        setContentView(root)
+        ButtonFx.setup(root)
     }
 
     private fun sectionTitle(text: String) = TextView(this).apply {
@@ -131,7 +133,7 @@ class SettingsActivity : Activity() {
             textSize = 14f
             isAllCaps = false
             setTextColor(if (selected) Color.WHITE else palette.text)
-            background = rounded(
+            background = buttonBg(
                 if (selected) palette.accent else palette.button,
                 if (selected) null else palette.border,
             )
@@ -144,7 +146,7 @@ class SettingsActivity : Activity() {
             textSize = 14f
             isAllCaps = false
             setTextColor(palette.text)
-            background = rounded(palette.button, palette.border)
+            background = buttonBg(palette.button, palette.border)
             setOnClickListener { onClick() }
         }
 
@@ -206,7 +208,7 @@ class SettingsActivity : Activity() {
                 textSize = 15f
                 isAllCaps = false
                 setTextColor(if (selected) Color.WHITE else palette.text)
-                background = rounded(
+                background = buttonBg(
                     if (selected) palette.accent else palette.button,
                     if (selected) null else palette.border,
                 )
@@ -224,6 +226,7 @@ class SettingsActivity : Activity() {
         root.addView(space(4))
         root.addView(actionButton(L10n.t(this, "close")) { dialog.dismiss() })
 
+        ButtonFx.setup(root)
         dialog.setContentView(root)
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.apply {
@@ -322,6 +325,9 @@ SOFTWARE.
 """.trimIndent()
 
     private fun rounded(fill: Int, stroke: Int? = null): Drawable =
+        ButtonFx.plain(this, fill, stroke, dp(12).toFloat())
+
+    private fun buttonBg(fill: Int, stroke: Int? = null): Drawable =
         ButtonFx.background(this, fill, stroke, dp(12).toFloat())
 
     private fun space(height: Int) = android.view.View(this).apply {

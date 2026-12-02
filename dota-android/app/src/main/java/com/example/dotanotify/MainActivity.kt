@@ -78,7 +78,7 @@ class MainActivity : Activity() {
                 textSize = 22f
                 isAllCaps = false
                 setTextColor(palette.text)
-                background = rounded(palette.field, palette.border)
+                background = buttonBg(palette.field, palette.border)
                 setPadding(0, 0, 0, 0)
                 minWidth = dp(48)
                 minHeight = dp(48)
@@ -109,7 +109,7 @@ class MainActivity : Activity() {
             textSize = 14f
             isAllCaps = false
             setTextColor(palette.text)
-            background = rounded(palette.field, palette.border)
+            background = buttonBg(palette.field, palette.border)
             setOnClickListener { showUrlDialog(currentUrl()) }
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -220,6 +220,7 @@ class MainActivity : Activity() {
             ).apply { setMargins(0, 0, dp(16), dp(12)) })
         }
         setContentView(root)
+        ButtonFx.setup(root)
 
         Notifications.ensureChannel(this)
         DotaScheduler.schedule(this)
@@ -384,13 +385,16 @@ class MainActivity : Activity() {
         button.isAllCaps = false
         button.textSize = 14f
         button.setTextColor(if (primary) Color.WHITE else palette.text)
-        button.background = rounded(
+        button.background = buttonBg(
             if (primary) palette.accent else palette.button,
             if (primary) null else palette.border,
         )
     }
 
     private fun rounded(fill: Int, stroke: Int? = null): Drawable =
+        ButtonFx.plain(this, fill, stroke, dp(12).toFloat())
+
+    private fun buttonBg(fill: Int, stroke: Int? = null): Drawable =
         ButtonFx.background(this, fill, stroke, dp(12).toFloat())
 
     private fun space(height: Int) = View(this).apply {
