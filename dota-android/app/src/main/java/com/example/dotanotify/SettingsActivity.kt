@@ -109,15 +109,13 @@ class SettingsActivity : Activity() {
         content.addView(space(12))
         content.addView(actionButton(L10n.t(this, "license")) { showDialog(L10n.t(this, "license"), licenseText()) })
 
-        val root = ScrollView(this).apply {
+        setContentView(ScrollView(this).apply {
             setBackgroundColor(palette.bg)
             addView(content, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
-        }
-        setContentView(root)
-        ButtonFx.setup(root)
+        })
     }
 
     private fun sectionTitle(text: String) = TextView(this).apply {
@@ -226,7 +224,6 @@ class SettingsActivity : Activity() {
         root.addView(space(4))
         root.addView(actionButton(L10n.t(this, "close")) { dialog.dismiss() })
 
-        ButtonFx.setup(root)
         dialog.setContentView(root)
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.apply {
