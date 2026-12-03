@@ -1,6 +1,15 @@
 {
-  "generated_at": "2026-12-03T00:34:56Z",
+  "generated_at": "2026-12-03T03:12:01Z",
   "events": [
+    {
+      "id": "build-27103803-1796262349",
+      "type": "build",
+      "title": "Обновлён клиент Dota 2",
+      "text": "Новая сборка 27103803 (микро-обновление без патчноутов).",
+      "url": "https://www.dota2.com/patches",
+      "time": "2026-12-03T01:45:49Z",
+      "build_id": "27103803"
+    },
     {
       "id": "news-689775303935921243-2a6ddeaab88733af",
       "type": "event",
