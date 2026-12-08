@@ -1,6 +1,33 @@
 {
-  "generated_at": "2026-12-07T01:46:19Z",
+  "generated_at": "2026-12-08T00:38:44Z",
   "events": [
+    {
+      "id": "news-689775938650507805-60fe81af9d92d19b",
+      "type": "patch",
+      "title": "Dota 2 Update - 12/7/2026",
+      "text": "Over the past few days we've made various bug fixes and improvements: Midway of Madness Games now award Seeing Stones for playing and half a candyworks reroll if Cogliacci is defeated Cogs earned now scale by 10% for each difficulty level a Сборка клиента: 27217480.",
+      "url": "https://store.steampowered.com/news/app/570/view/689775938650507805",
+      "time": "2026-12-07T23:52:43Z",
+      "build_id": "27217480"
+    },
+    {
+      "id": "news-1851095567589435-60fe81af9d92d19b",
+      "type": "patch",
+      "title": "Dota 2 Update - 12/7/2026",
+      "text": "Over the past few days we've made various bug fixes and improvements: Midway of Madness Games now award Seeing Stones for playing and half a candyworks reroll if Cogliacci is defeated Cogs earned now scale by 10% for each difficulty level a Сборка клиента: 27217480.",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851095567589435",
+      "time": "2026-12-07T23:52:43Z",
+      "build_id": "27217480"
+    },
+    {
+      "id": "build-27217480-1796687303",
+      "type": "build",
+      "title": "Обновлён клиент Dota 2",
+      "text": "Новая сборка 27217480 (микро-обновление без патчноутов).",
+      "url": "https://www.dota2.com/patches",
+      "time": "2026-12-07T23:48:23Z",
+      "build_id": "27217480"
+    },
     {
       "id": "build-27192093-1796603305",
       "type": "build",
