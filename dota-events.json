@@ -1,6 +1,33 @@
 {
-  "generated_at": "2026-12-09T01:54:10Z",
+  "generated_at": "2026-12-09T22:41:47Z",
   "events": [
+    {
+      "id": "news-689775938650508005-e9153d5506c29683",
+      "type": "news",
+      "title": "NEW HERO: BEX & BOGG",
+      "text": "Her whole life, everyone's told Bex (junior witch second class) not to summon Bogg Shuggoth (the World Devourer) into our world, even though he always seemed really nice when he whispered to her in the dark to summon him into our world. Wel",
+      "url": "https://store.steampowered.com/news/app/570/view/689775938650508005",
+      "time": "2026-12-09T22:08:52Z",
+      "build_id": "27271965"
+    },
+    {
+      "id": "news-1851729137112094-e934b90e2928a3fb",
+      "type": "news",
+      "title": "NEW HERO: BEX & BOGG",
+      "text": "{STEAM_CLAN_LOC_IMAGE}/3703047/ab0dd63358e892d3d412a0f9864ad8ce5fb7276b.png Her whole life, everyone's told Bex (junior witch second class) not to summon Bogg Shuggoth (the World Devourer) into our world, even though he always seemed really",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851729137112094",
+      "time": "2026-12-09T22:08:52Z",
+      "build_id": "27271965"
+    },
+    {
+      "id": "build-27271965-1796853549",
+      "type": "build",
+      "title": "Обновлён клиент Dota 2",
+      "text": "Новая сборка 27271965 (микро-обновление без патчноутов).",
+      "url": "https://www.dota2.com/patches",
+      "time": "2026-12-09T21:59:09Z",
+      "build_id": "27271965"
+    },
     {
       "id": "build-27245893-1796776119",
       "type": "build",
