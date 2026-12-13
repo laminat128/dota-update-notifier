@@ -1,6 +1,15 @@
 {
-  "generated_at": "2026-12-12T00:48:30Z",
+  "generated_at": "2026-12-13T06:07:08Z",
   "events": [
+    {
+      "id": "build-27348936-1797116300",
+      "type": "build",
+      "title": "Обновлён клиент Dota 2",
+      "text": "Новая сборка 27348936 (микро-обновление без патчноутов).",
+      "url": "https://www.dota2.com/patches",
+      "time": "2026-12-12T22:58:20Z",
+      "build_id": "27348936"
+    },
     {
       "id": "build-27331355-1797034150",
       "type": "build",
@@ -260,15 +269,6 @@
       "text": "{STEAM_CLAN_LOC_IMAGE}/3703047/22899be7a400f1b3da2bf9b0f267e93a4566c922.png You've all waited patiently -- most of you, anyway, not you, yes you, we see you, stop fidgeting -- and now you can finally stop all that patient waiting and begin ",
       "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851095567570780",
       "time": "2026-12-03T00:25:01Z",
-      "build_id": "27101949"
-    },
-    {
-      "id": "build-27101949-1796255840",
-      "type": "build",
-      "title": "Обновлён клиент Dota 2",
-      "text": "Новая сборка 27101949 (микро-обновление без патчноутов).",
-      "url": "https://www.dota2.com/patches",
-      "time": "2026-12-02T23:57:20Z",
       "build_id": "27101949"
     }
   ]
