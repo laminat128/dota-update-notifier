@@ -1,6 +1,15 @@
 {
-  "generated_at": "2026-12-13T06:07:08Z",
+  "generated_at": "2026-12-14T09:37:07Z",
   "events": [
+    {
+      "id": "build-27368621-1797210114",
+      "type": "build",
+      "title": "Обновлён клиент Dota 2",
+      "text": "Новая сборка 27368621 (микро-обновление без патчноутов).",
+      "url": "https://www.dota2.com/patches",
+      "time": "2026-12-14T01:01:54Z",
+      "build_id": "27368621"
+    },
     {
       "id": "build-27348936-1797116300",
       "type": "build",
@@ -259,15 +268,6 @@
       "title": "The Dark Carnival Returns: Cosmic Chaos is Here",
       "text": "You've all waited patiently -- most of you, anyway, not you, yes you, we see you, stop fidgeting -- and now you can finally stop all that patient waiting and begin the considerably less pleasant business of QUESTIONING YOUR OWN SANITY. Are ",
       "url": "https://store.steampowered.com/news/app/570/view/689775303935921243",
-      "time": "2026-12-03T00:25:01Z",
-      "build_id": "27101949"
-    },
-    {
-      "id": "news-1851095567570780-65d016bd62ddbe35",
-      "type": "event",
-      "title": "The Dark Carnival Returns: Cosmic Chaos is Here",
-      "text": "{STEAM_CLAN_LOC_IMAGE}/3703047/22899be7a400f1b3da2bf9b0f267e93a4566c922.png You've all waited patiently -- most of you, anyway, not you, yes you, we see you, stop fidgeting -- and now you can finally stop all that patient waiting and begin ",
-      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851095567570780",
       "time": "2026-12-03T00:25:01Z",
       "build_id": "27101949"
     }
