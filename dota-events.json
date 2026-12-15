@@ -1,6 +1,15 @@
 {
-  "generated_at": "2026-12-14T09:37:07Z",
+  "generated_at": "2026-12-15T07:02:55Z",
   "events": [
+    {
+      "id": "build-27397758-1797296428",
+      "type": "build",
+      "title": "Обновлён клиент Dota 2",
+      "text": "Новая сборка 27397758 (микро-обновление без патчноутов).",
+      "url": "https://www.dota2.com/patches",
+      "time": "2026-12-15T01:00:28Z",
+      "build_id": "27397758"
+    },
     {
       "id": "build-27368621-1797210114",
       "type": "build",
@@ -261,15 +270,6 @@
       "url": "https://www.dota2.com/patches",
       "time": "2026-12-03T01:45:49Z",
       "build_id": "27103803"
-    },
-    {
-      "id": "news-689775303935921243-2a6ddeaab88733af",
-      "type": "event",
-      "title": "The Dark Carnival Returns: Cosmic Chaos is Here",
-      "text": "You've all waited patiently -- most of you, anyway, not you, yes you, we see you, stop fidgeting -- and now you can finally stop all that patient waiting and begin the considerably less pleasant business of QUESTIONING YOUR OWN SANITY. Are ",
-      "url": "https://store.steampowered.com/news/app/570/view/689775303935921243",
-      "time": "2026-12-03T00:25:01Z",
-      "build_id": "27101949"
     }
   ]
 }
