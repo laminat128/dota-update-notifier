@@ -1,6 +1,7 @@
 package com.example.dotanotify
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -16,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 class HistoryActivity : Activity() {
@@ -84,10 +86,45 @@ class HistoryActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), dp(80))
         }
-        val records = DotaChecker.history(this)
+        val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+        val recordFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.ROOT)
+        val testRecords = SteamBranchMonitor.history(this).map { change ->
+            val event = SteamBranchMonitor.testEvent(this, change)
+            HistoryRecord(recordFormat.format(Date(change.observedAtMillis)), event.optString("title"),
+                event.optString("text"), setOf("test_build"), 1, mapOf("test_build" to 1))
+        }
+        val allRecords = (DotaChecker.history(this) + testRecords).sortedByDescending {
+            runCatching { recordFormat.parse(it.time)?.time }.getOrNull() ?: 0L
+        }
+        val selected = prefs.getString("history_filter_17", "").orEmpty()
+        val filters = linkedMapOf(
+            "" to t("Все записи", "All entries", "Усі записи"),
+            "patch" to t("Патчи", "Patches", "Патчі"),
+            "build" to t("Обновления клиента", "Client builds", "Оновлення клієнта"),
+            "test_build" to t("Тестовые ветки", "Test branches", "Тестові гілки"),
+            "news" to t("Новости", "News", "Новини"),
+            "event" to t("События", "Events", "Події"),
+        )
+        list.addView(pill(t("Фильтр", "Filter", "Фільтр") + ": " + (filters[selected] ?: filters.getValue(""))) {
+            val keys = filters.keys.toList()
+            AlertDialog.Builder(this).setTitle(t("Фильтр истории", "History filter", "Фільтр історії"))
+                .setSingleChoiceItems(filters.values.toTypedArray(), keys.indexOf(selected)) { d, i ->
+                    prefs.edit().putString("history_filter_17", keys[i]).apply()
+                    d.dismiss()
+                    recreate()
+                }.setNegativeButton(android.R.string.cancel, null).show()
+        })
+        list.addView(pill(t("Когда обнаруживались патчи", "When patches were detected", "Коли виявлялися патчі")) {
+            showPatchStats(allRecords)
+        })
+        val records = allRecords.filter { record ->
+            selected.isBlank() || selected in record.types ||
+                (selected == "build" && record.types.isEmpty() && isClientUpdate(record.title))
+        }
         if (records.isEmpty()) {
             list.addView(TextView(this).apply {
-                text = L10n.t(this@HistoryActivity, "history_empty")
+                text = if (selected.isBlank()) L10n.t(this@HistoryActivity, "history_empty")
+                    else t("Нет записей этого типа", "No entries of this type", "Немає записів цього типу")
                 textSize = 15f
                 setTextColor(palette.muted)
                 setPadding(0, 24, 0, 0)
@@ -206,6 +243,48 @@ class HistoryActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 200) recreate()
+    }
+
+    private fun t(ru: String, en: String, uk: String) = rText(this, ru, en, uk)
+
+    private fun pill(label: String, click: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        setTextColor(palette.text)
+        background = buttonBg(palette.button, palette.border)
+        setOnClickListener { click() }
+    }
+
+    private fun showPatchStats(records: List<HistoryRecord>) {
+        val parse = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.ROOT).apply { isLenient = false }
+        val hourCounts = mutableMapOf<Int, Int>()
+        val dayCounts = mutableMapOf<Int, Int>()
+        val dayLabels = java.text.DateFormatSymbols.getInstance(L10n.locale(this)).weekdays
+        var total = 0
+        for (r in records) {
+            val count = r.typeCounts["patch"] ?: continue
+            if (count < 1) continue
+            val date = runCatching { parse.parse(r.time) }.getOrNull() ?: continue
+            val calendar = Calendar.getInstance().apply { time = date }
+            val hour = calendar.get(Calendar.HOUR_OF_DAY)
+            val day = calendar.get(Calendar.DAY_OF_WEEK)
+            hourCounts[hour] = hourCounts.getOrDefault(hour, 0) + count
+            dayCounts[day] = dayCounts.getOrDefault(day, 0) + count
+            total += count
+        }
+        val body = if (total == 0) t("Новых записей о патчах пока нет.", "No new patch records yet.", "Нових записів про патчі поки немає.")
+        else buildString {
+            append(t("Патчей в сохранённой истории", "Patches in retained history", "Патчів у збереженій історії")).append(": ").append(total)
+            append("\n\n").append(t("По дням недели", "By day of week", "За днями тижня")).append("\n")
+            dayCounts.toSortedMap().forEach { (k, v) -> append(dayLabels[k]).append(": ").append(v).append("\n") }
+            append("\n").append(t("По часам", "By hour", "За годинами")).append("\n")
+            hourCounts.toSortedMap().forEach { (k, v) -> append(clockLabel(k * 60)).append(": ").append(v).append("\n") }
+            append("\n").append(t("Это время обнаружения на устройстве, не время публикации Valve.",
+                "These are local detection times, not Valve publication times.",
+                "Це місцевий час виявлення, а не час публікації Valve."))
+        }
+        AlertDialog.Builder(this).setTitle(t("Статистика патчей", "Patch statistics", "Статистика патчів"))
+            .setMessage(body).setPositiveButton(android.R.string.ok, null).show()
     }
 
     private fun isClientUpdate(title: String): Boolean =

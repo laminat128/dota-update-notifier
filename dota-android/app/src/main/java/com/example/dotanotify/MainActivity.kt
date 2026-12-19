@@ -3,24 +3,31 @@ package com.example.dotanotify
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Typeface
+import android.content.res.ColorStateList
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.graphics.drawable.RippleDrawable
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -34,6 +41,40 @@ class MainActivity : Activity() {
     private lateinit var palette: Palette
     private lateinit var status: TextView
     private lateinit var lastEvent: TextView
+    private lateinit var patchCard: LinearLayout
+    private lateinit var patchTitle: TextView
+    private lateinit var patchSummary: TextView
+    private lateinit var patchLink: Button
+    private lateinit var buildNote: TextView
+    private lateinit var checkOutcome: TextView
+    private lateinit var checkCard: LinearLayout
+    private lateinit var checkStamp: TextView
+    private lateinit var checkNow: Button
+    private val copper: Int get() = if (appliedThemeLight) 0xFFA13F29.toInt() else 0xFFF48766.toInt()
+    private val actionCopper = 0xFFF48766.toInt()
+    private var checkingNow = false
+    private lateinit var diagnostics: LinearLayout
+    private lateinit var countdown: TextView
+    private lateinit var branchStatus: TextView
+    private lateinit var favoritesStatus: TextView
+    private lateinit var favoriteTiles: LinearLayout
+    private var renderedFavorites: List<PatchNotesData.Hero> = emptyList()
+    private val uiClock = Handler(Looper.getMainLooper())
+    private val tickEta = object : Runnable {
+        override fun run() {
+            if (::countdown.isInitialized) refreshCountdown()
+            uiClock.postDelayed(this, 1_000L)
+        }
+    }
+    private val statusUpdates = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Config.KEY_LAST_CHECK || key == Config.KEY_BACKGROUND_LAST_CHECK ||
+            key == Config.KEY_LAST_CHECK_REASON || key == Config.KEY_BACKGROUND_REASON ||
+            key == Config.KEY_CHECK_COUNT || key == Config.KEY_CHECK_WARNING ||
+            key == Config.KEY_LATEST_PATCH || key == Config.KEY_BUILD_WITHOUT_NOTES ||
+            key == SteamBranchMonitor.onBranchStateChangedKey || key == SteamBranchMonitor.statusKey) {
+            refreshStatus()
+        }
+    }
     private lateinit var urlButton: Button
     private lateinit var urlCheck: TextView
     private val executor = Executors.newSingleThreadExecutor()
@@ -45,7 +86,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        palette = Theme.current(this)
+        palette = Theme.current(this).let { standard ->
+            if (Theme.isLight(this)) standard.copy(bg = 0xFFF5F3F0.toInt(), border = 0xFFD8D1C9.toInt())
+            else standard.copy(bg = 0xFF151A21.toInt(), surface = 0xFF202833.toInt(),
+                field = 0xFF202833.toInt(), text = 0xFFF5F2ED.toInt(), muted = 0xFFAEBAC9.toInt(),
+                border = 0xFF303A47.toInt(), ok = 0xFF9BE0C2.toInt())
+        }
         appliedLang = L10n.language(this)
         appliedThemeLight = Theme.isLight(this)
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
@@ -57,11 +103,11 @@ class MainActivity : Activity() {
         }
         window.setBackgroundDrawable(ColorDrawable(palette.bg))
 
-        val margin = dp(24)
+        val margin = dp(20)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.bg)
-            setPadding(margin, dp(24), margin, dp(80))
+            setPadding(margin, dp(14), margin, dp(22))
         }
 
         content.addView(LinearLayout(this).apply {
@@ -69,7 +115,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(this@MainActivity).apply {
                 text = L10n.t(this@MainActivity, "updates")
-                textSize = 22f
+                textSize = 25f
+                setTypeface(typeface, Typeface.BOLD)
                 setTextColor(palette.text)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
@@ -78,7 +125,8 @@ class MainActivity : Activity() {
                 textSize = 22f
                 isAllCaps = false
                 setTextColor(palette.text)
-                background = buttonBg(palette.field, palette.border)
+                background = flatBackground(palette.surface, palette.border)
+                contentDescription = tr("Настройки", "Settings", "Налаштування")
                 setPadding(0, 0, 0, 0)
                 minWidth = dp(48)
                 minHeight = dp(48)
@@ -88,112 +136,165 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(12) }
             })
         })
-        content.addView(space(24))
+        content.addView(space(14))
+        content.addView(eyebrow(tr("Проверка обновлений", "Update check", "Перевірка оновлень"), palette.muted))
+        content.addView(space(7))
+        checkOutcome = dashboardLine().apply {
+            textSize = 20f
+            setTypeface(typeface, Typeface.BOLD)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        checkStamp = dashboardLine().apply { setTextColor(palette.muted); textSize = 13f }
+        checkCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(palette.surface)
+            setPadding(dp(15), dp(10), dp(15), dp(10))
+            addView(checkOutcome)
+            addView(checkStamp)
+        }
+        content.addView(checkCard)
+        content.addView(space(12))
+        countdown = dashboardLine().apply { setTextColor(palette.muted); textSize = 12f }
+        branchStatus = dashboardLine().apply { textSize = 14f }
+        favoritesStatus = dashboardLine().apply { setTextColor(palette.muted) }
 
         status = TextView(this).apply {
             textSize = 15f
             setTextColor(palette.text)
             setPadding(0, 0, 0, dp(12))
         }
-        content.addView(status)
 
         lastEvent = TextView(this).apply {
             textSize = 15f
             setTextColor(palette.text)
             setPadding(0, 0, 0, dp(20))
         }
-        content.addView(lastEvent)
 
-        urlButton = Button(this).apply {
-            text = L10n.t(this@MainActivity, "url_button")
-            textSize = 14f
-            isAllCaps = false
+        patchTitle = TextView(this).apply {
+            textSize = 39f
+            setTypeface(typeface, Typeface.BOLD)
             setTextColor(palette.text)
-            background = buttonBg(palette.field, palette.border)
-            setOnClickListener { showUrlDialog(currentUrl()) }
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        urlCheck = TextView(this).apply {
-            text = "✓"
-            textSize = 22f
-            setTextColor(palette.ok)
-            setPadding(dp(8), 0, 0, 0)
-            visibility = View.GONE
+        patchSummary = TextView(this).apply {
+            textSize = 14f
+            setTextColor(palette.muted)
+            setPadding(0, dp(8), 0, dp(4))
         }
+        patchLink = flatAction(L10n.t(this, "patch_card_open")) { }
+        buildNote = TextView(this).apply {
+            textSize = 14f
+            setTextColor(palette.muted)
+            setPadding(0, dp(8), 0, 0)
+        }
+        patchCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(palette.surface)
+            setPadding(dp(16), dp(14), dp(16), dp(10))
+            addView(eyebrow(tr("Последний патч", "Latest patch", "Останній патч"), copper))
+            addView(patchTitle)
+            addView(flatAction(tr("Читать патчноуты →", "Read patch notes →", "Читати патчноути →"), true) {
+                val current = PatchCard.load(getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE))
+                startActivity(PatchNotesActivity.intent(this@MainActivity, current?.version))
+            })
+            addView(buildNote)
+        }
+        content.addView(patchCard)
+        content.addView(space(12))
         content.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            addView(urlButton)
-            addView(urlCheck)
+            orientation = LinearLayout.VERTICAL
+            background = flatBackground(palette.surface, null)
+            setPadding(dp(15), dp(10), dp(15), dp(10))
+            isClickable = true
+            isFocusable = true
+            addView(eyebrow(tr("Тестовые ветки Steam", "Steam test branches", "Тестові гілки Steam"), palette.text))
+            addView(branchStatus)
+            setOnClickListener { startActivity(Intent(this@MainActivity, ReleaseBranchesActivity::class.java)) }
         })
-
-        content.addView(space(16))
-
-        content.addView(Button(this).apply {
-            text = L10n.t(this@MainActivity, "check_now")
-            style(this, primary = true)
+        content.addView(space(12))
+        checkNow = Button(this).apply {
+            isAllCaps = false
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(0xFF241711.toInt())
+            background = buttonBg(actionCopper, null)
+            minHeight = dp(52)
             setOnClickListener {
+                if (checkingNow) return@setOnClickListener
+                checkingNow = true
+                isEnabled = false
+                refreshStatus()
                 executor.execute {
-                    val result = DotaChecker.check(this@MainActivity)
+                    val result = runCatching { DotaChecker.check(this@MainActivity) }
+                    runCatching { DotaStatusWidget.refresh(this@MainActivity) }
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        checkingNow = false
+                        isEnabled = true
                         refreshStatus()
+                        val check = result.getOrNull()
                         val message = when {
-                            result.error != null -> result.error
-                            result.count > 0 -> "${L10n.t(this@MainActivity, "new_events")}: ${result.count}"
+                            check == null -> L10n.t(this@MainActivity, "check_error")
+                            check.count > 0 -> "${L10n.t(this@MainActivity, "new_events")}: ${check.count}"
+                            check.error != null -> check.error
                             else -> L10n.t(this@MainActivity, "no_updates")
                         }
+                        if (check == null) checkOutcome.text = message
                         toast(message)
                     }
                 }
             }
-        })
+        }
+        content.addView(checkNow)
+        content.addView(countdown)
         content.addView(space(12))
-
-        content.addView(Button(this).apply {
-            text = L10n.t(this@MainActivity, "history")
-            style(this)
-            setOnClickListener { startActivity(Intent(this@MainActivity, HistoryActivity::class.java)) }
+        content.addView(favoritesStatus)
+        favoriteTiles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; visibility = View.GONE }
+        content.addView(favoriteTiles)
+        content.addView(flatAction(tr("Статус серверов", "Server status", "Стан серверів")) {
+            openExtras(ExtrasActivity.SECTION_SERVERS)
         })
-        content.addView(space(12))
-
-        content.addView(Button(this).apply {
-            text = L10n.t(this@MainActivity, "test_notification")
-            style(this)
-            setOnClickListener {
-                Notifications.test(this@MainActivity)
-                toast(L10n.t(this@MainActivity, "notification_sent"))
-            }
+        content.addView(flatAction(tr("Календарь событий", "Event calendar", "Календар подій")) {
+            openExtras(ExtrasActivity.SECTION_CALENDAR)
         })
-
-        content.addView(space(12))
-
-        content.addView(Button(this).apply {
-            text = L10n.t(this@MainActivity, "open_patches")
-            style(this)
-            setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Config.PATCHES_URL)))
-            }
+        diagnostics = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(6))
+            background = rounded(palette.surface)
+            addView(status)
+            addView(lastEvent)
+            addView(patchSummary)
+            addView(patchLink)
+        }
+        urlButton = flatAction(L10n.t(this, "url_button")) { showUrlDialog(currentUrl()) }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        urlCheck = TextView(this).apply {
+            text = "✓"
+            textSize = 20f
+            setTextColor(palette.ok)
+            visibility = View.GONE
+        }
+        diagnostics.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(urlButton)
+            addView(urlCheck)
         })
-
+        diagnostics.addView(flatAction(L10n.t(this, "test_notification")) {
+            Notifications.test(this)
+            toast(L10n.t(this, "notification_sent"))
+        })
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            content.addView(space(12))
-            content.addView(Button(this).apply {
-                text = L10n.t(this@MainActivity, "allow_notifications")
-                style(this)
-                setOnClickListener {
-                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
-                }
+            diagnostics.addView(flatAction(L10n.t(this, "allow_notifications")) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
             })
         }
 
         if (!DotaScheduler.isIgnoringBatteryOptimizations(this)) {
-            content.addView(space(12))
-            content.addView(Button(this).apply {
-                text = L10n.t(this@MainActivity, "battery")
-                style(this)
-                setOnClickListener { DotaScheduler.requestIgnoreBatteryOptimizations(this@MainActivity) }
+            diagnostics.addView(flatAction(L10n.t(this, "battery")) {
+                DotaScheduler.requestIgnoreBatteryOptimizations(this)
             })
         }
 
@@ -202,25 +303,50 @@ class MainActivity : Activity() {
             addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 
-        val root = FrameLayout(this).apply {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(palette.bg)
-            addView(scroller, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            ))
+            addView(scroller, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(View(this@MainActivity).apply { setBackgroundColor(palette.border) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(dp(9), dp(3), dp(9), dp(3))
+                fun tab(label: String, current: Boolean = false, go: () -> Unit) {
+                    addView(flatAction(label, current, centered = true, onClick = go).apply {
+                        textSize = 12f
+                        maxLines = 1
+                        isSelected = current
+                        if (current) setTypeface(typeface, Typeface.BOLD)
+                    }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                }
+                tab(tr("Главная", "Home", "Головна"), true) { scroller.smoothScrollTo(0, 0) }
+                tab(tr("История", "History", "Історія")) { startActivity(Intent(this@MainActivity, HistoryActivity::class.java)) }
+                tab(tr("Патчи", "Patches", "Патчі")) { startActivity(PatchNotesActivity.intent(this@MainActivity)) }
+                tab(tr("Герои", "Heroes", "Герої")) { startActivity(HeroCatalogActivity.intent(this@MainActivity)) }
+                tab(tr("Предметы", "Items", "Предмети")) { startActivity(Intent(this@MainActivity, ItemCatalogActivity::class.java)) }
+            })
             addView(TextView(this@MainActivity).apply {
                 text = "v${BuildConfig.VERSION_NAME}"
                 textSize = 12f
                 setTextColor(palette.muted)
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                setPadding(dp(16), 0, dp(14), 0)
+                isFocusable = true
                 setOnClickListener { onVersionTap() }
-            }, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.END,
-            ).apply { setMargins(0, 0, dp(16), dp(12)) })
+            }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(32)
+            ).apply { gravity = Gravity.END })
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            root.setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
+            }
         }
         setContentView(root)
-        ButtonFx.setup(root)
+        ButtonFx.setup(checkNow)
 
         Notifications.ensureChannel(this)
         DotaScheduler.schedule(this)
@@ -230,8 +356,24 @@ class MainActivity : Activity() {
         validateUrl(currentUrl)
         executor.execute {
             DotaChecker.check(this)
+            runCatching { DotaStatusWidget.refresh(this) }
             runOnUiThread { refreshStatus() }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        uiClock.removeCallbacks(tickEta)
+        uiClock.post(tickEta)
+        getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(statusUpdates)
+    }
+
+    override fun onStop() {
+        uiClock.removeCallbacks(tickEta)
+        getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(statusUpdates)
+        super.onStop()
     }
 
     override fun onResume() {
@@ -247,7 +389,22 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 200) recreate()
+        if (requestCode != 200) return
+        if (resultCode == SettingsActivity.RESULT_CHECK_DETAILS) {
+            showCheckDetails()
+        } else {
+            recreate()
+        }
+    }
+
+    private fun showCheckDetails() {
+        (diagnostics.parent as? ViewGroup)?.removeView(diagnostics)
+        val scroller = ScrollView(this).apply { addView(diagnostics) }
+        AlertDialog.Builder(this)
+            .setTitle(tr("Подробности проверки", "Check details", "Подробиці перевірки"))
+            .setView(scroller)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun showUrlDialog(current: String) {
@@ -342,14 +499,77 @@ class MainActivity : Activity() {
         val last = L10n.localizeStored(this, prefs.getString(Config.KEY_LAST_TITLE, "") ?: "")
         val details = L10n.localizeStored(this, prefs.getString(Config.KEY_LAST_DETAILS, "") ?: "")
         val error = prefs.getString(Config.KEY_LAST_ERROR, "") ?: ""
-        val localizedError = L10n.localizeStored(this, error)
+        val reason = prefs.getString(Config.KEY_LAST_CHECK_REASON, "").orEmpty()
+        val localizedError = if (reason.isNotBlank()) L10n.t(this, reason)
+            else L10n.localizeStored(this, error)
+        val success = prefs.getString(Config.KEY_LAST_SUCCESS, null)
+            ?: check.takeIf { error.isBlank() && reason.isBlank() }.orEmpty()
+        val backgroundCheck = prefs.getString(Config.KEY_BACKGROUND_LAST_CHECK, "").orEmpty()
+        val backgroundSuccess = prefs.getString(Config.KEY_BACKGROUND_LAST_SUCCESS, "").orEmpty()
+        val backgroundReason = prefs.getString(Config.KEY_BACKGROUND_REASON, "").orEmpty()
+        val count = prefs.getInt(Config.KEY_CHECK_COUNT, 0)
+        val warning = prefs.getString(Config.KEY_CHECK_WARNING, "").orEmpty()
+        checkOutcome.text = when {
+            checkingNow -> tr("Проверяю обновления…", "Checking for updates…", "Перевіряю оновлення…")
+            check.isBlank() -> tr("Проверок пока не было", "No checks yet", "Перевірок ще не було")
+            reason == "no_internet" -> L10n.t(this, "no_internet")
+            count > 0 -> "${L10n.t(this, "new_events")}: $count"
+            localizedError.isNotBlank() -> localizedError
+            else -> L10n.t(this, "no_updates")
+        }
+        val issue = !checkingNow && check.isNotBlank() && (reason.isNotBlank() || error.isNotBlank())
+        val successTone = !checkingNow && check.isNotBlank() && !issue
+        val checkColor = when {
+            issue -> if (appliedThemeLight) 0xFF713A14.toInt() else 0xFFFFD39B.toInt()
+            successTone -> palette.ok
+            else -> palette.text
+        }
+        val tile = when {
+            issue -> if (appliedThemeLight) 0xFFFFE9CF.toInt() else 0xFF403225.toInt()
+            successTone -> if (appliedThemeLight) 0xFFDDF1E6.toInt() else 0xFF20362F.toInt()
+            else -> palette.surface
+        }
+        checkOutcome.setTextColor(checkColor)
+        checkCard.background = rounded(tile)
+        checkStamp.setTextColor(checkColor)
+        checkStamp.text = when {
+            checkingNow || check.isBlank() -> ""
+            issue && success.isNotBlank() -> tr("Последняя успешная проверка", "Last successful check", "Остання успішна перевірка") + ": " + success
+            issue -> tr("Успешной проверки пока не было", "No successful checks yet", "Успішної перевірки поки не було")
+            else -> tr("Проверено", "Checked", "Перевірено") + ": " + check
+        }
+        checkStamp.visibility = if (checkStamp.text.isBlank()) View.GONE else View.VISIBLE
+        checkNow.text = if (issue) tr("Повторить проверку", "Try again", "Повторити перевірку")
+            else L10n.t(this, "check_now")
         status.text = buildString {
-            append(L10n.t(this@MainActivity, "check_line")).append("\n\n")
+            append(tr("Интервал проверок: %d мин. Android может их отложить.",
+                "Check interval: %d min. Android may defer checks.",
+                "Інтервал перевірок: %d хв. Android може їх відкласти.").format(DotaScheduler.intervalMinutes(this@MainActivity)))
+                .append("\n\n")
             append("${L10n.t(this@MainActivity, "last_check")}: ").append(check.ifBlank { L10n.t(this@MainActivity, "never") }).append("\n")
             if (!DotaScheduler.isIgnoringBatteryOptimizations(this@MainActivity)) {
                 append("⚠ ").append(L10n.t(this@MainActivity, "background_warning")).append("\n")
             }
-            if (localizedError.isNotBlank() && localizedError != last) append("$localizedError\n")
+            val never = L10n.t(this@MainActivity, "never")
+            append(L10n.t(this@MainActivity, "last_success_check")).append(": ")
+                .append(success.ifBlank { never }).append("\n")
+            append(L10n.t(this@MainActivity, "background_last_attempt")).append(": ")
+                .append(backgroundCheck.ifBlank { never }).append("\n")
+            append(L10n.t(this@MainActivity, "background_last_success")).append(": ")
+                .append(backgroundSuccess.ifBlank { never }).append("\n")
+            if (localizedError.isNotBlank()) {
+                append(L10n.t(this@MainActivity, "latest_check_issue")).append(": ")
+                    .append(localizedError).append("\n")
+            }
+            if (warning.isNotBlank()) {
+                append(tr("Steam проверен. Резервный источник недоступен.",
+                    "Steam was checked. The backup source is unavailable.",
+                    "Steam перевірено. Резервне джерело недоступне.")).append("\n")
+            }
+            if (backgroundReason.isNotBlank()) {
+                append(L10n.t(this@MainActivity, "background_check_issue")).append(": ")
+                    .append(L10n.t(this@MainActivity, backgroundReason)).append("\n")
+            }
         }
         val value = last.ifBlank { "—" }
         val clientUpdate = isClientUpdate(value)
@@ -376,19 +596,150 @@ class MainActivity : Activity() {
             )
         }
         lastEvent.text = spannable
+        refreshCountdown()
+        val branchCheck = SteamBranchMonitor.status(this)
+        val tests = SteamBranchMonitor.branches(this).filter { it.name != SteamBranchMonitor.PUBLIC }
+        branchStatus.text = when {
+            reason == "no_internet" && tests.isEmpty() ->
+                tr("Нет данных без сети", "No data while offline", "Немає даних без мережі")
+            branchCheck.lastSuccessfulFetchAtMillis == null ->
+                tr("нет данных", "no data", "немає даних")
+            tests.isEmpty() && branchCheck.latestFetchSucceeded == false ->
+                tr("последняя проверка не удалась", "last check failed", "остання перевірка не вдалася")
+            tests.isEmpty() ->
+                tr("в открытых данных не видны", "not visible in public data", "не видно в публічних даних")
+            else -> tests.take(3).joinToString(", ") { it.name } +
+                if (branchCheck.latestFetchSucceeded == false) tr(" (кэш)", " (cached)", " (кеш)") else ""
+        }
+        refreshFavorites()
+        refreshPatchCard(prefs)
+    }
+
+    private fun refreshFavorites() {
+        val heroes = PatchNotesData.favoriteHeroes(this).take(4)
+        val heading = tr("Избранные герои", "Favorite heroes", "Улюблені герої")
+        favoritesStatus.text = if (heroes.isEmpty())
+            heading + ": " + tr("не выбраны", "none selected", "не вибрано") else heading
+        if (renderedFavorites == heroes) return
+        renderedFavorites = heroes
+        favoriteTiles.removeAllViews()
+        favoriteTiles.visibility = if (heroes.isEmpty()) View.GONE else View.VISIBLE
+        for (hero in heroes) {
+            favoriteTiles.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                background = flatBackground(palette.surface, null)
+                isFocusable = true
+                isClickable = true
+                setPadding(dp(4), dp(5), dp(4), dp(5))
+                setOnClickListener { showFavoriteHero(hero) }
+                hero.slug?.let { slug ->
+                    addView(PatchNotesImages.thumbnail(this@MainActivity, slug, hero = true, placeholder = palette.field)
+                        .apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)))
+                }
+                addView(TextView(this@MainActivity).apply {
+                    text = hero.name
+                    textSize = 11f
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER
+                    setTextColor(palette.text)
+                    setPadding(0, dp(4), 0, 0)
+                })
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) })
+        }
+        repeat(4 - heroes.size) { favoriteTiles.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f)) }
+    }
+
+    private fun showFavoriteHero(hero: PatchNotesData.Hero) {
+        startActivity(HeroCatalogActivity.intent(this, hero.id))
+    }
+
+    private fun tr(ru: String, en: String, uk: String) = rText(this, ru, en, uk)
+
+    private fun dashboardLine() = TextView(this).apply {
+        textSize = 14f
+        setTextColor(palette.text)
+        setPadding(0, dp(5), 0, dp(5))
+    }
+
+    private fun refreshCountdown() {
+        val remaining = DotaScheduler.nextCheckEta(this)
+        countdown.text = when {
+            remaining == null -> tr("Следующая проверка: пока без оценки", "Next check: no estimate yet", "Наступна перевірка: поки без оцінки")
+            remaining == 0L -> tr("Ожидаем следующую проверку Android", "Waiting for Android to run the next check", "Очікуємо наступну перевірку Android")
+            else -> {
+                val s = (remaining + 999L) / 1000L
+                val duration = String.format(java.util.Locale.ROOT, "%02d:%02d", s / 60, s % 60)
+                tr("Следующая проверка примерно через %s", "Next check in about %s", "Наступна перевірка приблизно через %s").format(duration)
+            }
+        }
+    }
+
+    private fun openExtras(section: String) {
+        startActivity(Intent(this, ExtrasActivity::class.java).putExtra(ExtrasActivity.EXTRA_SECTION, section))
+    }
+
+    private fun refreshPatchCard(prefs: SharedPreferences) {
+        val patch = PatchCard.load(prefs)
+        patchTitle.text = patch?.version ?: patch?.title ?: L10n.t(this, "patch_card_empty")
+        patchTitle.textSize = if (patch?.version != null) 39f else 21f
+        patchSummary.text = patch?.text.orEmpty()
+        patchSummary.maxLines = 2
+        patchSummary.ellipsize = android.text.TextUtils.TruncateAt.END
+        patchSummary.visibility = if (patchSummary.text.isBlank()) View.GONE else View.VISIBLE
+        val link = patch?.url
+        patchLink.visibility = if (link == null) View.GONE else View.VISIBLE
+        patchLink.setOnClickListener {
+            if (link != null) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+                } catch (_: ActivityNotFoundException) {
+                    toast(L10n.t(this, "patch_browser_missing"))
+                }
+            }
+        }
+        val build = prefs.getString(Config.KEY_BUILD_WITHOUT_NOTES, "").orEmpty()
+        buildNote.visibility = if (build.isBlank()) View.GONE else View.VISIBLE
+        buildNote.text = if (build.isBlank()) "" else if (build == "unknown") {
+            L10n.t(this, "build_only_unknown")
+        } else {
+            L10n.t(this, "build_only", build)
+        }
     }
 
     private fun isClientUpdate(title: String): Boolean =
         Regex("(Обновл[её]н клиент|client updated|оновлено)", RegexOption.IGNORE_CASE).containsMatchIn(title)
 
-    private fun style(button: Button, primary: Boolean = false) {
-        button.isAllCaps = false
-        button.textSize = 14f
-        button.setTextColor(if (primary) Color.WHITE else palette.text)
-        button.background = buttonBg(
-            if (primary) palette.accent else palette.button,
-            if (primary) null else palette.border,
-        )
+    private fun eyebrow(label: String, color: Int) = TextView(this).apply {
+        text = label
+        textSize = 12f
+        setTypeface(typeface, Typeface.BOLD)
+        letterSpacing = 0.045f
+        setTextColor(color)
+    }
+
+    private fun flatBackground(fill: Int, stroke: Int?) =
+        RippleDrawable(ColorStateList.valueOf(0x26F48766), rounded(fill, stroke), rounded(Color.WHITE))
+
+    private fun flatAction(
+        label: String,
+        accent: Boolean = false,
+        centered: Boolean = false,
+        onClick: () -> Unit,
+    ) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        textSize = 15f
+        gravity = Gravity.CENTER_VERTICAL or if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START
+        setTextColor(if (accent) copper else palette.text)
+        background = flatBackground(Color.TRANSPARENT, null)
+        minWidth = 0
+        minimumWidth = 0
+        minHeight = dp(48)
+        setPadding(dp(if (centered) 1 else 4), 0, dp(if (centered) 1 else 4), 0)
+        setOnClickListener { onClick() }
     }
 
     private fun rounded(fill: Int, stroke: Int? = null): Drawable =
@@ -411,7 +762,7 @@ class MainActivity : Activity() {
     }
 
     private fun onVersionTap() {
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (now - versionTapLast > 1200) versionTapCount = 0
         versionTapLast = now
         versionTapCount++

@@ -35,6 +35,19 @@
             android:name=".SettingsActivity"
             android:exported="false" />
 
+        <activity android:name=".PatchNotesActivity" android:exported="false" />
+        <activity android:name=".HeroCatalogActivity" android:exported="false" />
+        <activity android:name=".ItemCatalogActivity" android:exported="false" />
+        <activity android:name=".ReleaseBranchesActivity" android:exported="false" />
+        <activity android:name=".ExtrasActivity" android:exported="false" />
+
+        <receiver android:name=".DotaStatusWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/extras_dota_widget_info" />
+        </receiver>
+
         <service
             android:name=".DotaJobService"
             android:exported="true"

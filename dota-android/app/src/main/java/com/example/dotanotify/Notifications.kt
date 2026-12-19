@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import org.json.JSONObject
@@ -78,7 +79,7 @@ object Notifications {
         val title = event.optString("title", L10n.t(context, "updates"))
         val text = event.optString("text", "")
         val url = event.optString("url", Config.PATCHES_URL).ifBlank { Config.PATCHES_URL }
-        publish(context, title.ifBlank { L10n.t(context, "updates") }, text, url, event.optString("id"))
+        publish(context, title.ifBlank { L10n.t(context, "updates") }, text, url, event.optString("id"), event.optString("type") == "patch")
     }
 
     fun test(context: Context) {
@@ -88,11 +89,24 @@ object Notifications {
             L10n.t(context, "test_text"),
             Config.PATCHES_URL,
             "test-${System.currentTimeMillis()}",
+            true,
         )
     }
 
-    private fun publish(context: Context, title: String, text: String, url: String, tag: String) {
+    private fun publish(context: Context, title: String, text: String, url: String, tag: String, patch: Boolean) {
         ensureChannel(context)
+        val customSound = if (patch) context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
+            .getString("patch_sound_uri", null)?.let(Uri::parse) else null
+        val channelId = if (customSound != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val id = "${Config.CHANNEL_ID}_patch_${customSound.toString().hashCode()}"
+            val channel = NotificationChannel(id, rText(context, "Патчи Dota 2", "Dota 2 patches", "Патчі Dota 2"),
+                NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(customSound, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+                enableVibration(true)
+            }
+            val manager = context.getSystemService(NotificationManager::class.java)
+            runCatching { manager.createNotificationChannel(channel) }.fold({ id }, { Config.CHANNEL_ID })
+        } else Config.CHANNEL_ID
         val open = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
@@ -100,7 +114,7 @@ object Notifications {
         val photo = BitmapFactory.decodeResource(context.resources, R.drawable.notification_photo)
 
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, Config.CHANNEL_ID)
+            Notification.Builder(context, channelId)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(context)
@@ -123,6 +137,7 @@ object Notifications {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             @Suppress("DEPRECATION")
             builder.setPriority(Notification.PRIORITY_HIGH)
+            if (customSound != null) builder.setSound(customSound)
         }
 
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
