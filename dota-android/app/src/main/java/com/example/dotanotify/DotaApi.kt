@@ -13,33 +13,26 @@ data class SteamNews(
     val title: String,
     val date: Long,
     val text: String,
-)
-
-data class BuildInfo(
-    val buildId: String,
-    val time: Long,
-    val branch: String,
+    val url: String,
+    val official: Boolean,
 )
 
 object DotaApi {
     fun fetchEvents(sourceUrl: String): JSONArray {
         val body = get(sourceUrl, 15_000)
-        return JSONObject(body).optJSONArray("events") ?: JSONArray()
+        return JSONObject(body).getJSONArray("events")
     }
 
-    fun fetchBuild(): BuildInfo {
-        val json = JSONObject(get(Config.BUILD_URL, 15_000))
-        val branchName = "public"
-        val branch = json.getJSONObject("data").getJSONObject("570")
-            .getJSONObject("depots").getJSONObject("branches").getJSONObject(branchName)
-        val time = branch.optLong("timebuildupdated", 0L)
-            .takeIf { it > 0L } ?: branch.optLong("timeupdated", 0L)
-        return BuildInfo(branch.getString("buildid"), time, branchName)
-    }
+    internal fun fetchBranches(): List<SteamBranchSnapshot> =
+        SteamBranchMonitor.parseAppInfo(JSONObject(get(Config.BUILD_URL, 15_000))).also {
+            check(it.any { branch -> branch.name == SteamBranchMonitor.PUBLIC }) {
+                "Public Steam build not present in the response"
+            }
+        }
 
     fun fetchNews(): List<SteamNews> {
         val json = JSONObject(get(Config.NEWS_URL, 20_000))
-        val items = json.optJSONObject("appnews")?.optJSONArray("newsitems") ?: JSONArray()
+        val items = json.getJSONObject("appnews").getJSONArray("newsitems")
         val result = mutableListOf<SteamNews>()
         for (i in 0 until items.length()) {
             val node = items.optJSONObject(i) ?: continue
@@ -51,6 +44,8 @@ object DotaApi {
                 title = title,
                 date = node.optLong("date"),
                 text = raw,
+                url = node.optString("url"),
+                official = node.optString("feedname") in setOf("steam_community_announcements", "steam_updates"),
             )
         }
         return result

@@ -26,6 +26,15 @@ jobs:
       - name: Кэш Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Подготовить офлайн-ролики и каталог героев
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 dota-android/tools/build_full_offline_pack.py \
+            dota-android/app/src/main/assets dota-android/tools/release_offline_clips.json
+
       - name: Ключ подписи
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -46,7 +55,25 @@ jobs:
           cp dota-android/app/build/outputs/bundle/release/app-release.aab dota-update-notifier.aab
           cp dota-android/legacy/build/outputs/apk/release/legacy-release.apk dota-update-first.apk
 
+      - name: Проверить совместимость APK с установленной версией 1.6e
+        run: |
+          set -euo pipefail
+          sdk_tools="${ANDROID_HOME:?}/build-tools/34.0.0"
+          actual_cert=$("$sdk_tools/apksigner" verify --print-certs dota-update-notifier.apk |
+            awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF}')
+          test "$actual_cert" = 'cbad505eff2cb879481b09f7a02094776771633eba7d75c7f2f67fdb073690d9'
+          apk_package=$("$sdk_tools/aapt" dump badging dota-update-notifier.apk | sed -n '1p')
+          apt_id=$(sed -n "s/.*name='\([^']*\)'.*/\1/p" <<< "$apk_package")
+          apt_code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$apk_package")
+          test "$apt_id" = 'com.example.dotanotify'
+          test "$apt_code" -gt 31
+          expected=$(python3 -c 'import json; print(len(json.load(open("dota-android/tools/release_offline_clips.json"))))')
+          packaged=$(unzip -Z1 dota-update-notifier.apk | awk '/^assets\/ability_videos\/.*\.mp4$/ {c++} END {print c+0}')
+          test "$packaged" -eq "$expected"
+          echo "Verified release signature, versionCode and $packaged bundled clips."
+
       - name: Загрузить APK и AAB в релиз (постоянная ссылка)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: dota-apk-latest
@@ -57,7 +84,6 @@ jobs:
           files: |
             dota-update-notifier.apk
             dota-update-notifier.aab
-            dota-update-first.apk
 
       - name: Загрузить артефакты
         uses: actions/upload-artifact@v4

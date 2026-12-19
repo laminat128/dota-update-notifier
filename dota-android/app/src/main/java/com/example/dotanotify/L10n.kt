@@ -43,7 +43,8 @@ object L10n {
 
     fun localizeStored(context: Context, text: String): String {
         var out = text
-        val keys = listOf("no_updates", "check_error", "no_internet", "client_updated", "new_build")
+        val keys = listOf("no_updates", "check_error", "no_internet", "client_updated", "new_build",
+            "check_partial", "check_partial_network", "check_connection_failed", "check_sources_failed")
         for (key in keys) {
             val target = t(context, key)
             for (value in allValues(key)) {
@@ -63,6 +64,25 @@ object L10n {
     }
 
     private val RU = mapOf(
+        "notification_filter" to "Уведомления об обновлениях",
+        "notify_all" to "Все события",
+        "notify_patches_only" to "Только патчи",
+        "notify_history_note" to "Остальные события по-прежнему сохраняются в истории.",
+        "last_success_check" to "Последняя успешная проверка",
+        "background_last_attempt" to "Последняя попытка в фоне",
+        "background_last_success" to "Последняя успешная фоновая проверка",
+        "latest_check_issue" to "Проблема последней проверки",
+        "background_check_issue" to "Проблема фоновой проверки",
+        "check_partial_network" to "Не удалось подключиться к части источников обновлений.",
+        "check_partial" to "Часть источников не ответила или не вернула данные.",
+        "check_connection_failed" to "Не удалось подключиться к источникам обновлений.",
+        "check_sources_failed" to "Источники не вернули данные об обновлениях.",
+        "patch_card_heading" to "Последний опубликованный патч",
+        "patch_card_empty" to "Пока нет данных о патче",
+        "patch_card_open" to "Открыть этот патчноут",
+        "patch_browser_missing" to "Не найден браузер для ссылки.",
+        "build_only" to "Сборка %s: отдельные патчноуты пока не найдены.",
+        "build_only_unknown" to "Новая сборка: отдельные патчноуты пока не найдены.",
         "updates" to "DotaUpdater",
         "check_line" to "Проверка Steam и JSON каждые 8 минут, в том числе при выключенном ПК.",
         "last_check" to "Последняя проверка",
@@ -70,7 +90,7 @@ object L10n {
         "last_event" to "Последнее событие",
         "no_updates" to "Обновлений нет",
         "check_error" to "Ошибка проверки",
-        "no_internet" to "Ошибка подключения к интернету",
+        "no_internet" to "Нет подключения к сети",
         "error_prefix" to "Ошибка",
         "url_button" to "Адрес JSON",
         "check_now" to "Проверить сейчас",
@@ -135,6 +155,25 @@ object L10n {
     )
 
     private val EN = mapOf(
+        "notification_filter" to "Update notifications",
+        "notify_all" to "All events",
+        "notify_patches_only" to "Patches only",
+        "notify_history_note" to "Other events still appear in history.",
+        "last_success_check" to "Last successful check",
+        "background_last_attempt" to "Last background attempt",
+        "background_last_success" to "Last successful background check",
+        "latest_check_issue" to "Latest check issue",
+        "background_check_issue" to "Background check issue",
+        "check_partial_network" to "Could not connect to some update sources.",
+        "check_partial" to "Some update sources did not respond or did not return data.",
+        "check_connection_failed" to "Could not connect to the update sources.",
+        "check_sources_failed" to "Update sources did not return update data.",
+        "patch_card_heading" to "Latest published patch",
+        "patch_card_empty" to "No patch information yet",
+        "patch_card_open" to "Open these patch notes",
+        "patch_browser_missing" to "No browser found for this link.",
+        "build_only" to "Build %s: no separate patch notes found yet.",
+        "build_only_unknown" to "New build: no separate patch notes found yet.",
         "updates" to "DotaUpdater",
         "check_line" to "Steam and JSON are checked every 8 minutes, even when your PC is off.",
         "last_check" to "Last check",
@@ -142,7 +181,7 @@ object L10n {
         "last_event" to "Last event",
         "no_updates" to "No updates",
         "check_error" to "Check failed",
-        "no_internet" to "Internet connection error",
+        "no_internet" to "No network connection",
         "error_prefix" to "Error",
         "url_button" to "JSON URL",
         "check_now" to "Check now",
@@ -207,6 +246,25 @@ object L10n {
     )
 
     private val UK = mapOf(
+        "notification_filter" to "Сповіщення про оновлення",
+        "notify_all" to "Усі події",
+        "notify_patches_only" to "Лише патчі",
+        "notify_history_note" to "Інші події й далі зберігаються в історії.",
+        "last_success_check" to "Остання успішна перевірка",
+        "background_last_attempt" to "Остання спроба у фоновому режимі",
+        "background_last_success" to "Остання успішна фонова перевірка",
+        "latest_check_issue" to "Проблема останньої перевірки",
+        "background_check_issue" to "Проблема фонової перевірки",
+        "check_partial_network" to "Не вдалося підключитися до частини джерел оновлень.",
+        "check_partial" to "Частина джерел не відповіла або не повернула даних.",
+        "check_connection_failed" to "Не вдалося підключитися до джерел оновлень.",
+        "check_sources_failed" to "Джерела не повернули даних про оновлення.",
+        "patch_card_heading" to "Останній опублікований патч",
+        "patch_card_empty" to "Поки немає даних про патч",
+        "patch_card_open" to "Відкрити опис цього патча",
+        "patch_browser_missing" to "Не знайдено браузер для посилання.",
+        "build_only" to "Збірка %s: окремого опису патча ще не знайдено.",
+        "build_only_unknown" to "Нова збірка: окремого опису патча ще не знайдено.",
         "updates" to "DotaUpdater",
         "check_line" to "Перевірка Steam і JSON кожні 8 хвилин, навіть коли ПК вимкнено.",
         "last_check" to "Остання перевірка",
@@ -214,7 +272,7 @@ object L10n {
         "last_event" to "Остання подія",
         "no_updates" to "Оновлень немає",
         "check_error" to "Помилка перевірки",
-        "no_internet" to "Помилка підключення до інтернету",
+        "no_internet" to "Немає підключення до мережі",
         "error_prefix" to "Помилка",
         "url_button" to "Адреса JSON",
         "check_now" to "Перевірити зараз",

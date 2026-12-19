@@ -3,19 +3,20 @@ package com.example.dotanotify
 import android.content.Context
 import org.json.JSONObject
 import java.security.MessageDigest
-import java.text.SimpleDateFormat
-import java.util.Date
 
-data class DirectResult(
+internal data class DirectResult(
     val events: List<JSONObject>,
     val errors: List<String>,
     val firstRun: Boolean,
+    val latestPatch: JSONObject? = null,
+    val successfulSources: Int = 0,
+    val testChanges: List<SteamBranchChange> = emptyList(),
 )
 
 /** Опрашивает Steam напрямую, чтобы уведомления не зависели от задержек GitHub Actions. */
-object DirectChecker {
+internal object DirectChecker {
     private val patchRe = Regex(
-        """\b(patch|hotfix|update|fix|balance|gameplay|tweak|adjust)\b|\b7\.\d+[a-z]?\b""",
+        """\b(patch|hotfix|balance|gameplay)\b|\b[7-9]\.\d{2}[a-z]?\b""",
         RegexOption.IGNORE_CASE,
     )
     private val eventRe = Regex(
@@ -29,24 +30,29 @@ object DirectChecker {
         val state = parse(stored)
         val errors = mutableListOf<String>()
 
-        var build: BuildInfo? = null
-        try {
-            build = DotaApi.fetchBuild()
+        val branches = try {
+            DotaApi.fetchBranches()
         } catch (e: Exception) {
             errors += "build ID: ${e.javaClass.simpleName}: ${e.message}"
+            SteamBranchMonitor.recordFailure(context)
+            null
         }
+        val changes = branches?.let { SteamBranchMonitor.saveObserved(context, it) }.orEmpty()
+        val build = branches?.firstOrNull { it.name == SteamBranchMonitor.PUBLIC }
         val buildId = build?.buildId
-        val buildTime = build?.time ?: 0L
+        val buildTime = build?.builtAtEpochSeconds ?: 0L
 
+        var newsSucceeded = false
         val news = try {
-            DotaApi.fetchNews()
+            DotaApi.fetchNews().also { newsSucceeded = true }
         } catch (e: Exception) {
             errors += "Steam-новости: ${e.javaClass.simpleName}: ${e.message}"
             emptyList()
         }
 
+        val successfulSources = (if (build != null) 1 else 0) + (if (newsSucceeded) 1 else 0)
         if (buildId == null && news.isEmpty()) {
-            return DirectResult(emptyList(), errors, false)
+            return DirectResult(emptyList(), errors, false, successfulSources = successfulSources)
         }
 
         val current = if (news.isNotEmpty()) {
@@ -79,7 +85,7 @@ object DirectChecker {
                         kind,
                         title,
                         text.take(240),
-                        "https://www.dota2.com/news",
+                        PatchCard.officialArticleUrl(item.url) ?: "https://www.dota2.com/news",
                         item.date,
                         null,
                     )
@@ -90,20 +96,17 @@ object DirectChecker {
             if (previousBuildId != null && buildId != null && buildId != previousBuildId) {
                 // Пишем не только «клиент обновлён», но и конкретные детали:
                 // какая сборка сменилась, на какой ветке и когда она собрана.
-                val details = L10n.t(
-                    context,
-                    "client_updated_details",
-                    previousBuildId,
-                    buildId,
-                    build?.branch ?: "public",
-                    formatBuildTime(context, buildTime),
-                )
+                val observed = changes.firstOrNull {
+                    it.branch == SteamBranchMonitor.PUBLIC && it.previousBuildId == previousBuildId
+                } ?: SteamBranchChange(SteamBranchMonitor.PUBLIC, previousBuildId, buildId,
+                    System.currentTimeMillis(), build?.builtAtEpochSeconds, emptyList())
+                val details = SteamBranchMonitor.buildDetails(context, observed)
                 val buildEvent = event(
                     "build-$buildId-$buildTime",
                     "build",
                     L10n.t(context, "client_updated"),
                     details,
-                    Config.PATCHES_URL,
+                    "",
                     buildTime,
                     buildId,
                 )
@@ -119,7 +122,15 @@ object DirectChecker {
             known = current,
         )
         prefs.edit().putString(Config.KEY_DIRECT_STATE, next.serialize()).apply()
-        return DirectResult(fresh, errors, firstRun)
+        val latestPatch = news.asSequence()
+            .filter { classify(it) == "patch" }
+            .maxByOrNull { it.date }
+            ?.let { item ->
+                event("news-${key(item)}-${hash(item)}", "patch", item.title,
+                    item.text.take(240), item.url, item.date, null)
+            }
+        return DirectResult(fresh, errors, firstRun, latestPatch, successfulSources,
+            testChanges = changes.filter { it.branch != SteamBranchMonitor.PUBLIC })
     }
 
     private data class State(
@@ -159,11 +170,6 @@ object DirectChecker {
         }
     }
 
-    private fun formatBuildTime(context: Context, time: Long): String {
-        if (time <= 0L) return L10n.t(context, "unknown_date")
-        return SimpleDateFormat("d MMM yyyy HH:mm", L10n.locale(context)).format(Date(time))
-    }
-
     private fun key(item: SteamNews): String {
         val match = Regex("/view/(\\d+)").find(item.id) ?: Regex("\\b(\\d{10,})\\b").find(item.id)
         return match?.groupValues?.get(1) ?: item.id.ifBlank { hashString(item.title).take(16) }
@@ -180,9 +186,8 @@ object DirectChecker {
     private fun classify(item: SteamNews): String {
         val blob = "${item.title} ${item.text}"
         return when {
-            patchRe.containsMatchIn(item.title) -> "patch"
+            item.official && patchRe.containsMatchIn(item.title) -> "patch"
             eventRe.containsMatchIn(blob) -> "event"
-            patchRe.containsMatchIn(blob) -> "patch"
             else -> "news"
         }
     }

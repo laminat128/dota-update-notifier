@@ -26,6 +26,22 @@ object DotaScheduler {
     private const val PERIODIC_WORK = "dota_periodic_check"
     private const val IMMEDIATE_WORK = "dota_immediate_check"
 
+    fun intervalMinutes(context: Context): Int = SteamCheckPreferences.intervalMinutes(
+        context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE),
+    )
+
+    fun intervalMs(context: Context): Long = TimeUnit.MINUTES.toMillis(intervalMinutes(context).toLong())
+
+    // The alarm is inexact and WorkManager may defer for power/network restrictions.
+    fun nextCheckEta(context: Context, now: Long = System.currentTimeMillis()): Long? {
+        val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
+        val last = prefs.getLong(Config.KEY_LAST_CHECK_MS, 0)
+        if (last <= 0 || last > now) return null
+        return (last + intervalMs(context) - now).coerceAtLeast(0)
+    }
+
+    fun backgroundMinGapMs(context: Context): Long = (intervalMs(context) - 5_000L).coerceAtLeast(60_000L)
+
     fun schedule(context: Context) {
         // Убираем job, который могли запланировать старые версии приложения.
         (context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler)
@@ -45,7 +61,7 @@ object DotaScheduler {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
-            val request = PeriodicWorkRequestBuilder<DotaCheckWorker>(15, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<DotaCheckWorker>(intervalMinutes(context).coerceAtLeast(15).toLong(), TimeUnit.MINUTES)
                 .setConstraints(constraints)
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 5, TimeUnit.MINUTES)
                 .build()
@@ -86,7 +102,7 @@ object DotaScheduler {
      * будильник перепланируется заново. Сам будильник только ставит задачу
      * WorkManager — сеть может подняться не мгновенно после пробуждения.
      */
-    fun scheduleAlarm(context: Context, delayMs: Long = Config.CHECK_INTERVAL_MS) {
+    fun scheduleAlarm(context: Context, delayMs: Long = intervalMs(context)) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = pendingIntent(context)
         val triggerAt = SystemClock.elapsedRealtime() + delayMs.coerceAtLeast(10_000L)

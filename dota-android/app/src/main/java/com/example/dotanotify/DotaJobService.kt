@@ -12,7 +12,9 @@ class DotaJobService : JobService() {
     override fun onStartJob(params: JobParameters?): Boolean {
         executor.execute {
             try {
-                DotaChecker.check(this, 60_000L)
+                DotaChecker.check(this, DotaScheduler.backgroundMinGapMs(this), background = true)
+                runCatching { DotaStatusWidget.refresh(this) }
+                runCatching { ExtrasRecovery.check(this) }
             } catch (e: Exception) {
                 // Фоновая проверка не должна ронять приложение.
             } finally {

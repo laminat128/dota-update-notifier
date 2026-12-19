@@ -14,7 +14,14 @@ import java.util.TimeZone
 
 data class CheckResult(val count: Int, val error: String?, val checkedAt: String)
 
-data class HistoryRecord(val time: String, val title: String, val details: String)
+data class HistoryRecord(
+    val time: String,
+    val title: String,
+    val details: String,
+    val types: Set<String> = emptySet(),
+    val eventCount: Int = 0,
+    val typeCounts: Map<String, Int> = emptyMap(),
+)
 
 object DotaChecker {
     private const val MAX_HISTORY = 100
@@ -25,18 +32,29 @@ object DotaChecker {
      * повторная запись в историю не создаётся.
      */
     @Synchronized
-    fun check(context: Context, minIntervalMs: Long = 0L): CheckResult {
+    fun check(context: Context, minIntervalMs: Long = 0L, background: Boolean = false): CheckResult {
         val prefs = context.getSharedPreferences(Config.PREFS_NAME, Context.MODE_PRIVATE)
         val nowMs = System.currentTimeMillis()
-        if (minIntervalMs > 0) {
+        val effectiveInterval = if (background) {
+            maxOf(minIntervalMs, (SteamCheckPreferences.intervalMinutes(prefs) * 60_000L - 5_000L).coerceAtLeast(60_000L))
+        } else minIntervalMs
+        if (effectiveInterval > 0) {
             val lastMs = prefs.getLong(Config.KEY_LAST_CHECK_MS, 0L)
-            if (nowMs - lastMs in 0 until minIntervalMs) {
+            if (lastMs > 0L && nowMs - lastMs in 0 until effectiveInterval) {
                 return CheckResult(0, null, timestamp())
             }
         }
-        prefs.edit().putLong(Config.KEY_LAST_CHECK_MS, nowMs).apply()
+        val attempt = prefs.edit().putLong(Config.KEY_LAST_CHECK_MS, nowMs)
+        if (!prefs.contains(Config.KEY_LAST_SUCCESS) && !prefs.contains(Config.KEY_LAST_CHECK_REASON) &&
+            prefs.getString(Config.KEY_LAST_ERROR, "").isNullOrBlank()) {
+            prefs.getString(Config.KEY_LAST_CHECK, "")?.takeIf { it.isNotBlank() }?.let {
+                attempt.putString(Config.KEY_LAST_SUCCESS, it)
+            }
+        }
+        attempt.apply()
         val checkedAt = timestamp()
         if (!hasInternet(context)) {
+            SteamBranchMonitor.recordFailure(context, nowMs)
             val errorText = L10n.t(context, "no_internet")
             pushHistory(prefs, checkedAt, errorText)
             prefs.edit()
@@ -44,16 +62,21 @@ object DotaChecker {
                 .putString(Config.KEY_LAST_DETAILS, "")
                 .putString(Config.KEY_LAST_CHECK, checkedAt)
                 .putString(Config.KEY_LAST_ERROR, errorText)
+                .remove(Config.KEY_CHECK_WARNING)
+                .putInt(Config.KEY_CHECK_COUNT, 0)
+                .recordCheck(checkedAt, "no_internet", background)
                 .apply()
             return CheckResult(0, errorText, checkedAt)
         }
         val errors = mutableListOf<String>()
         val candidates = mutableListOf<JSONObject>()
+        var successfulSources = 0
 
         // 1. Лента событий из GitHub (может опаздывать из-за cron).
         val url = prefs.getString(Config.KEY_URL, BuildConfig.EVENTS_URL) ?: BuildConfig.EVENTS_URL
         try {
             val events = DotaApi.fetchEvents(url)
+            successfulSources++
             for (i in 0 until events.length()) {
                 events.optJSONObject(i)?.let { candidates += it }
             }
@@ -68,6 +91,7 @@ object DotaChecker {
             errors += "Steam: ${e.javaClass.simpleName}: ${e.message}"
             DirectResult(emptyList(), emptyList(), false)
         }
+        successfulSources += direct.successfulSources
         candidates += direct.events
         errors += direct.errors
 
@@ -78,8 +102,7 @@ object DotaChecker {
 
         val storedSeen = prefs.getStringSet(Config.KEY_SEEN_IDS, emptySet()) ?: emptySet()
         val seen = HashSet(storedSeen)
-        val firstRun = !prefs.getBoolean(Config.KEY_INITIALIZED, false) &&
-            prefs.getString(Config.KEY_LAST_CHECK, "").isNullOrBlank() && seen.isEmpty()
+        val firstRun = !prefs.getBoolean(Config.KEY_INITIALIZED, false) && seen.isEmpty()
 
         val fresh = mutableListOf<JSONObject>()
         val currentIds = uniqueCandidates.mapNotNull { it.optString("id").takeIf { id -> id.isNotBlank() } }
@@ -106,15 +129,24 @@ object DotaChecker {
             }
         }
 
-        val errorText = errors.joinToString("; ")
-        val isNetworkError = errors.isNotEmpty() && errors.all { isNetworkIssue(it) }
-        val displayError = when {
-            errorText.isBlank() -> ""
-            isNetworkError -> L10n.t(context, "no_internet")
-            else -> L10n.t(context, "check_error")
+        // The extra JSON mirror is optional when both direct checks (builds and news) worked.
+        val directComplete = direct.successfulSources == 2 && direct.errors.isEmpty()
+        val warning = if (directComplete && errors.isNotEmpty()) "check_partial" else ""
+        val reason = when {
+            errors.isEmpty() || directComplete -> ""
+            successfulSources == 0 && (!hasInternet(context) ||
+                (!hasValidatedInternet(context) && errors.all { isNetworkIssue(it) })) -> "no_internet"
+            successfulSources > 0 && errors.all { isNetworkIssue(it) } -> "check_partial_network"
+            successfulSources > 0 -> "check_partial"
+            errors.all { isNetworkIssue(it) } -> "check_connection_failed"
+            else -> "check_sources_failed"
+        }
+        val displayError = reason.takeIf { it.isNotBlank() }?.let { L10n.t(context, it) }.orEmpty()
+        val newestTitles = fresh.map { it.optString("title") }.ifEmpty {
+            direct.testChanges.map { SteamBranchMonitor.testEvent(context, it).optString("title") }
         }
         val newStatus = when {
-            fresh.isNotEmpty() -> fresh.joinToString("; ") { it.optString("title") }
+            newestTitles.isNotEmpty() -> newestTitles.joinToString("; ")
             displayError.isNotBlank() -> displayError
             else -> L10n.t(context, "no_updates")
         }
@@ -126,22 +158,55 @@ object DotaChecker {
             .joinToString("\n")
 
         // Каждая проверка — отдельная запись в истории, даже если обновлений нет.
-        pushHistory(prefs, checkedAt, newStatus.ifBlank { L10n.t(context, "no_updates") }, freshDetails)
+        val freshTypeCounts = fresh.mapNotNull { it.optString("type").takeIf(String::isNotBlank) }
+            .groupingBy { it }.eachCount()
+        pushHistory(prefs, checkedAt, newStatus.ifBlank { L10n.t(context, "no_updates") }, freshDetails,
+            freshTypeCounts, fresh.size)
 
-        prefs.edit()
-            .putBoolean(Config.KEY_INITIALIZED, true)
+        val editor = prefs.edit()
+            .putBoolean(Config.KEY_INITIALIZED, !firstRun || successfulSources > 0)
             .putStringSet(Config.KEY_SEEN_IDS, seen)
             .putString(Config.KEY_LAST_ID, fresh.firstOrNull()?.optString("id")
                 ?: prefs.getString(Config.KEY_LAST_ID, "") ?: "")
             .putString(Config.KEY_LAST_TITLE, newStatus)
             .putString(Config.KEY_LAST_DETAILS, freshDetails)
             .putString(Config.KEY_LAST_CHECK, checkedAt)
-            .putString(Config.KEY_LAST_ERROR, if (displayError.isNotBlank()) displayError else "")
-            .apply()
+            .putString(Config.KEY_LAST_ERROR, displayError)
+            .putString(Config.KEY_CHECK_WARNING, warning)
+            .putInt(Config.KEY_CHECK_COUNT, fresh.size + direct.testChanges.size)
+            .recordCheck(checkedAt, reason, background)
+        PatchCard.saveLatest(prefs, editor, uniqueCandidates, direct.latestPatch, fresh)
+        editor.apply()
 
-        fresh.forEach { Notifications.show(context, it) }
+        if (!SteamCheckPreferences.isQuietNow(prefs)) {
+            val patchesOnly = prefs.getBoolean(Config.KEY_PATCHES_ONLY, false)
+            fresh.filter { !patchesOnly || it.optString("type") == "patch" }
+                .forEach { Notifications.show(context, it) }
+            if (SteamCheckPreferences.notifyTestBuilds(prefs)) {
+                direct.testChanges.forEach { Notifications.show(context, SteamBranchMonitor.testEvent(context, it)) }
+            }
+            fresh.asSequence()
+                .filter { it.optString("type") == "patch" && PatchCard.officialArticleUrl(it.optString("url")) != null }
+                .mapNotNull { PatchNotesData.versionFromTitle(it.optString("title")) }
+                .distinct()
+                .forEach { PatchNotesData.notifyFavoriteChanges(context, it) }
+        }
         backfillClientDetails(context, prefs, buildSequence)
-        return CheckResult(fresh.size, displayError.ifBlank { null }, checkedAt)
+        return CheckResult(fresh.size + direct.testChanges.size, displayError.ifBlank { null }, checkedAt)
+    }
+
+    private fun SharedPreferences.Editor.recordCheck(
+        checkedAt: String,
+        reason: String,
+        background: Boolean,
+    ): SharedPreferences.Editor = apply {
+        putString(Config.KEY_LAST_CHECK_REASON, reason)
+        if (reason.isBlank()) putString(Config.KEY_LAST_SUCCESS, checkedAt)
+        if (background) {
+            putString(Config.KEY_BACKGROUND_LAST_CHECK, checkedAt)
+            putString(Config.KEY_BACKGROUND_REASON, reason)
+            if (reason.isBlank()) putString(Config.KEY_BACKGROUND_LAST_SUCCESS, checkedAt)
+        }
     }
 
     private fun dedupeCandidates(events: List<JSONObject>): List<JSONObject> {
@@ -255,7 +320,7 @@ object DotaChecker {
         }
     }
 
-    private fun eventTimeMs(event: JSONObject): Long {
+    internal fun eventTimeMs(event: JSONObject): Long {
         val raw = event.opt("time")
         if (raw is Number) {
             val value = raw.toLong()
@@ -309,6 +374,15 @@ object DotaChecker {
                 time = node.optString("time"),
                 title = node.optString("title"),
                 details = node.optString("text"),
+                types = node.optJSONArray("types")?.let { tags ->
+                    (0 until tags.length()).mapNotNull { tags.optString(it).takeIf(String::isNotBlank) }.toSet()
+                }.orEmpty(),
+                eventCount = node.optInt("count", 0).coerceAtLeast(0),
+                typeCounts = node.optJSONObject("type_counts")?.let { counts ->
+                    counts.keys().asSequence().mapNotNull { key ->
+                        counts.optInt(key, 0).takeIf { it > 0 }?.let { key to it }
+                    }.toMap()
+                }.orEmpty(),
             )
         }
         return result
@@ -319,6 +393,8 @@ object DotaChecker {
         time: String,
         title: String,
         details: String = "",
+        typeCounts: Map<String, Int> = emptyMap(),
+        eventCount: Int = 0,
     ) {
         val array = try {
             JSONArray(prefs.getString(Config.KEY_HISTORY, "[]") ?: "[]")
@@ -326,7 +402,9 @@ object DotaChecker {
             JSONArray()
         }
         val next = JSONArray()
-        next.put(JSONObject().put("time", time).put("title", title).put("text", details))
+        next.put(JSONObject().put("time", time).put("title", title).put("text", details)
+            .put("types", JSONArray(typeCounts.keys.sorted())).put("count", eventCount)
+            .put("type_counts", JSONObject(typeCounts)))
         for (i in 0 until array.length()) {
             if (next.length() >= MAX_HISTORY) break
             next.put(array.opt(i))
@@ -348,6 +426,13 @@ object DotaChecker {
             @Suppress("DEPRECATION")
             cm.activeNetworkInfo?.isConnected == true
         }
+    }
+
+    private fun hasValidatedInternet(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        return cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     }
 
     private fun isNetworkIssue(text: String): Boolean {

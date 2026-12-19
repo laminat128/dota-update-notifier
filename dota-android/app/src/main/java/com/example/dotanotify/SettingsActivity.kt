@@ -1,6 +1,11 @@
 package com.example.dotanotify
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -19,6 +24,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 class SettingsActivity : Activity() {
+    companion object {
+        const val RESULT_CHECK_DETAILS = Activity.RESULT_FIRST_USER
+    }
     private lateinit var palette: Palette
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +84,26 @@ class SettingsActivity : Activity() {
         })
 
         content.addView(space(24))
+        content.addView(sectionTitle(L10n.t(this, "notification_filter")))
+        val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+        val patchesOnly = prefs.getBoolean(Config.KEY_PATCHES_ONLY, false)
+        content.addView(option(L10n.t(this, "notify_all"), !patchesOnly) {
+            prefs.edit().putBoolean(Config.KEY_PATCHES_ONLY, false).apply()
+            changed()
+        })
+        content.addView(space(12))
+        content.addView(option(L10n.t(this, "notify_patches_only"), patchesOnly) {
+            prefs.edit().putBoolean(Config.KEY_PATCHES_ONLY, true).apply()
+            changed()
+        })
+        content.addView(space(8))
+        content.addView(TextView(this).apply {
+            text = L10n.t(this@SettingsActivity, "notify_history_note")
+            textSize = 12f
+            setTextColor(palette.muted)
+        })
+
+        content.addView(space(24))
         content.addView(sectionTitle(L10n.t(this, "background_section")))
         val backgroundOn = DotaScheduler.backgroundServiceEnabled(this)
         content.addView(TextView(this).apply {
@@ -104,6 +132,39 @@ class SettingsActivity : Activity() {
         })
 
         content.addView(space(24))
+        content.addView(sectionTitle(tr("Режим проверок", "Check schedule", "Розклад перевірок")))
+        if (callingActivity?.className == MainActivity::class.java.name) {
+            content.addView(actionButton(tr("Подробности проверки", "Check details", "Подробиці перевірки")) {
+                setResult(RESULT_CHECK_DETAILS)
+                finish()
+            })
+            content.addView(space(8))
+        }
+        content.addView(actionButton(tr("Интервал: %d мин", "Interval: %d min", "Інтервал: %d хв")
+            .format(DotaScheduler.intervalMinutes(this))) { chooseInterval() })
+        content.addView(space(8))
+        val quietStart = SteamCheckPreferences.quietStartMinutes(prefs)
+        val quietEnd = SteamCheckPreferences.quietEndMinutes(prefs)
+        val quietLabel = if (quietStart >= 0 && quietEnd >= 0 && quietStart != quietEnd)
+            "${clockLabel(quietStart)}–${clockLabel(quietEnd)}" else tr("выкл.", "off", "вимк.")
+        content.addView(actionButton(tr("Тихие часы", "Quiet hours", "Тихі години") + ": " + quietLabel) { chooseQuietHours() })
+        content.addView(space(8))
+        val testEnabled = prefs.getBoolean("notify_test_builds", false)
+        val testLabel = tr("Уведомления о тестовых сборках", "Test build notifications", "Сповіщення про тестові збірки")
+        content.addView(option(testLabel + if (testEnabled) " ✓" else "", testEnabled) {
+            prefs.edit().putBoolean("notify_test_builds", !testEnabled).apply()
+            changed()
+        })
+        content.addView(space(8))
+        content.addView(actionButton(tr("Звук патча", "Patch notification sound", "Звук сповіщення про патч")) {
+            choosePatchSound()
+        })
+        content.addView(space(8))
+        content.addView(actionButton(tr("Проверить версию приложения", "Check for app updates", "Перевірити версію застосунку")) {
+            startActivity(Intent(this, ExtrasActivity::class.java)
+                .putExtra(ExtrasActivity.EXTRA_SECTION, ExtrasActivity.SECTION_UPDATES))
+        })
+        content.addView(space(24))
         content.addView(sectionTitle(L10n.t(this, "privacy")))
         content.addView(actionButton(L10n.t(this, "privacy")) { showDialog(L10n.t(this, "privacy"), privacyText()) })
         content.addView(space(12))
@@ -118,6 +179,80 @@ class SettingsActivity : Activity() {
         }
         setContentView(root)
         ButtonFx.setup(root)
+    }
+
+    private fun tr(ru: String, en: String, uk: String) = rText(this, ru, en, uk)
+
+    private fun chooseInterval() {
+        val choices = intArrayOf(8, 15, 30, 60, 120)
+        val labels = choices.map { "$it " + tr("мин", "min", "хв") }.toTypedArray()
+        AlertDialog.Builder(this).setTitle(tr("Интервал проверок", "Check interval", "Інтервал перевірок"))
+            .setSingleChoiceItems(labels, choices.indexOf(DotaScheduler.intervalMinutes(this))) { dialog, index ->
+                getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE).edit()
+                    .putInt("check_interval_minutes", choices[index]).apply()
+                DotaScheduler.schedule(this)
+                dialog.dismiss()
+                changed()
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun chooseQuietHours() {
+        val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+        val start = SteamCheckPreferences.quietStartMinutes(prefs).takeIf { it >= 0 } ?: 22 * 60
+        val end = SteamCheckPreferences.quietEndMinutes(prefs).takeIf { it >= 0 } ?: 8 * 60
+        AlertDialog.Builder(this)
+            .setTitle(tr("Тихие часы", "Quiet hours", "Тихі години"))
+            .setMessage(tr("Проверки и история продолжаются, но уведомления не приходят.",
+                "Checks and history continue without notifications.", "Перевірки й історія працюють без сповіщень."))
+            .setPositiveButton(tr("Выбрать часы", "Set hours", "Вибрати години")) { _, _ ->
+                TimePickerDialog(this, { _, h, m ->
+                    val from = h * 60 + m
+                    TimePickerDialog(this, { _, endH, endM ->
+                        prefs.edit().putInt("quiet_start_minutes", from)
+                            .putInt("quiet_end_minutes", endH * 60 + endM).apply()
+                        changed()
+                    }, end / 60, end % 60, true).apply {
+                        setTitle(tr("Конец тихих часов", "Quiet hours end", "Кінець тихих годин"))
+                    }.show()
+                }, start / 60, start % 60, true).apply {
+                    setTitle(tr("Начало тихих часов", "Quiet hours start", "Початок тихих годин"))
+                }.show()
+            }
+            .setNeutralButton(tr("Выключить", "Turn off", "Вимкнути")) { _, _ ->
+                prefs.edit().remove("quiet_start_minutes").remove("quiet_end_minutes").apply()
+                changed()
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun choosePatchSound() {
+        val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
+        val selected = prefs.getString("patch_sound_uri", null)?.let(Uri::parse)
+        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, tr("Звук патча", "Patch notification sound", "Звук патча"))
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                selected ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+        try {
+            startActivityForResult(intent, 422)
+        } catch (_: android.content.ActivityNotFoundException) {
+            AlertDialog.Builder(this).setMessage(tr("На устройстве нет выбора звука.", "No sound picker is available.", "На пристрої немає вибору звуку."))
+                .setPositiveButton(android.R.string.ok, null).show()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 422 || resultCode != RESULT_OK) return
+        val uri = data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        val normal = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val edit = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE).edit()
+        if (uri == null || uri == normal) edit.remove("patch_sound_uri")
+        else if (uri.scheme == "content" || uri.scheme == "android.resource") edit.putString("patch_sound_uri", uri.toString())
+        edit.apply()
+        changed()
     }
 
     private fun sectionTitle(text: String) = TextView(this).apply {

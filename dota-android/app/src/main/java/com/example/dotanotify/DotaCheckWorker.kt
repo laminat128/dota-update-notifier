@@ -10,7 +10,9 @@ class DotaCheckWorker(appContext: Context, params: WorkerParameters) :
 
     override fun doWork(): Result {
         return try {
-            DotaChecker.check(applicationContext, MIN_INTERVAL_MS)
+            DotaChecker.check(applicationContext, DotaScheduler.backgroundMinGapMs(applicationContext), background = true)
+            runCatching { DotaStatusWidget.refresh(applicationContext) }
+            runCatching { ExtrasRecovery.check(applicationContext) }
             Result.success()
         } catch (e: Exception) {
             Log.w("DotaNotify", "Фоновая проверка не удалась", e)
@@ -18,8 +20,4 @@ class DotaCheckWorker(appContext: Context, params: WorkerParameters) :
         }
     }
 
-    private companion object {
-        // Защита от почти одновременных проверок (будильник + WorkManager).
-        const val MIN_INTERVAL_MS = 60_000L
-    }
 }
