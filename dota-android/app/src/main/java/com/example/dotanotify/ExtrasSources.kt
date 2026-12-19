@@ -21,13 +21,29 @@ internal object ExtrasSources {
     private const val GC_API = "https://api.steampowered.com/IGCVersion_570/GetServerVersion/v1/"
     private const val STEAM_API = "https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/"
     private const val EVENT_API = "https://store.steampowered.com/events/ajaxgetpartnereventspageable/?appid=570&clan_accountid=3703047&offset=0&count=30"
-    private const val APK_LIMIT = 32 * 1024 * 1024L
+    private const val APK_NAME = "dota-update-notifier.apk"
+    private const val APK_PACKAGE = "com.example.dotanotify"
+    private const val APK_LIMIT = 256 * 1024 * 1024L
+    private const val VERSION_MANIFEST = "dota-release-version.json"
+    private const val VERSION_MANIFEST_URL = "https://github.com/laminat128/dota-update-notifier/releases/download/dota-apk-latest/dota-release-version.json"
+    private const val VERSION_MANIFEST_LIMIT = 16 * 1024L
+    private val versionPattern = Regex("""([0-9]{1,6})\.([0-9]{1,6})([a-z]?)""")
+    private val titlePattern = Regex("""DotaUpdater v?([0-9]{1,6}\.[0-9]{1,6}[a-z]?)""")
+    private val shaPattern = Regex("sha256:[0-9a-f]{64}", RegexOption.IGNORE_CASE)
     private val scheduledTypes = setOf(2, 17, 20, 21, 22, 23, 24, 25, 26, 31, 32, 33, 35)
 
     enum class Probe { RESPONDING, REPORTED_ERROR, UNKNOWN }
     data class ServiceStatus(val steam: Probe, val coordinator: Probe, val atMillis: Long)
     data class Event(val name: String, val url: String, val startMillis: Long, val endMillis: Long)
-    data class Release(val currentVersion: String, val remoteVersion: String, val newer: Boolean, val replaceable: Boolean)
+    data class Release(
+        val currentVersion: String,
+        val remoteVersion: String?,
+        val newer: Boolean?,
+        val samePackage: Boolean,
+        val size: Long,
+        val versionCode: Long?,
+        val digest: String?,
+    )
 
     fun status(): ServiceStatus {
         val gc = coordinator()
@@ -82,25 +98,67 @@ internal object ExtrasSources {
         }.distinctBy { it.url }.sortedWith(compareBy<Event> { it.endMillis }.thenBy { it.startMillis })
     }
 
-    @Suppress("DEPRECATION")
     fun release(context: Context): Release {
-        val payload = json(RELEASE_API)
-        if (payload.optBoolean("draft") || payload.optString("tag_name") != "dota-apk-latest") {
-            throw IOException("Not a public APK release")
+        val installed = context.packageManager.getPackageInfo(context.packageName, 0)
+        val current = installed.versionName ?: version(installed).toString()
+        val payload = json(RELEASE_API, maxSize = 256 * 1024L)
+        if (payload.optBoolean("draft") || payload.optBoolean("prerelease") ||
+            payload.optString("tag_name") != "dota-apk-latest"
+        ) throw IOException("Not a public APK release")
+        val rawAssets = payload.optJSONArray("assets") ?: throw IOException("Release has no assets")
+        val assets = (0 until rawAssets.length()).mapNotNull { rawAssets.optJSONObject(it) }
+        val apk = assets.singleOrNull { it.optString("name") == APK_NAME &&
+            it.optString("browser_download_url") == RELEASE_APK &&
+            it.optLong("id") > 0 && it.optLong("size") in 1..APK_LIMIT
+        } ?: throw IOException("Known APK asset missing")
+        val digest = apk.optString("digest").takeIf { shaPattern.matches(it) }
+        val manifest = assets.firstOrNull { it.optString("name") == VERSION_MANIFEST }
+        val metadata = if (manifest == null) null else runCatching {
+            if (manifest.optString("browser_download_url") != VERSION_MANIFEST_URL ||
+                manifest.optLong("size") !in 1..VERSION_MANIFEST_LIMIT
+            ) throw IOException("Unexpected version metadata asset")
+            val small = json(VERSION_MANIFEST_URL, VERSION_MANIFEST_LIMIT, releaseAsset = true)
+            val name = small.optString("versionName")
+            val code = small.optLong("versionCode")
+            if (digest == null || !small.optString("apkDigest").equals(digest, ignoreCase = true) ||
+                small.optString("packageName") != APK_PACKAGE || code <= 0 ||
+                !versionPattern.matches(name)
+            ) throw IOException("Version metadata does not match the release APK")
+            name to code
+        }.getOrNull()
+        // The pre-manifest 1.7 release has an explicit version in its title.
+        // This is availability information only, never APK or signer verification.
+        // Do not fall back to the title for a present but stale/invalid manifest.
+        val remote = metadata?.first ?: if (manifest == null) {
+            titlePattern.matchEntire(payload.optString("name").trim())?.groupValues?.get(1)
+        } else null
+        val newer = if (metadata != null) metadata.second > version(installed) else {
+            remote?.let { compareVersionNames(it, current.removeSuffix("-debug")) }?.let { it > 0 }
         }
-        val assets = payload.optJSONArray("assets") ?: throw IOException("Release has no assets")
-        val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
-            .firstOrNull {
-                it.optString("name") == "dota-update-notifier.apk" &&
-                    it.optString("browser_download_url") == RELEASE_APK &&
-                    it.optLong("size") in 1..APK_LIMIT
-            } ?: throw IOException("Known APK asset missing")
+        return Release(current, remote, newer, context.packageName == APK_PACKAGE, apk.optLong("size"), metadata?.second, digest)
+    }
+
+    private fun compareVersionNames(remote: String, local: String): Int? {
+        val a = versionPattern.matchEntire(remote)?.groupValues ?: return null
+        val b = versionPattern.matchEntire(local)?.groupValues ?: return null
+        for (index in 1..2) {
+            val result = a[index].toInt().compareTo(b[index].toInt())
+            if (result != 0) return result
+        }
+        return a[3].compareTo(b[3])
+    }
+
+    @Suppress("DEPRECATION")
+    fun downloadAndVerify(context: Context, release: Release): File {
+        if (context.packageName != APK_PACKAGE || release.newer != true || !release.samePackage) {
+            throw IOException("Release is not an update for this installation")
+        }
         val file = File.createTempFile("extras-release-", ".apk", context.cacheDir)
+        var verified = false
         try {
-            file.outputStream().use { out -> transfer(RELEASE_APK, APK_LIMIT, out, true) }
-            if (file.length() != apk.optLong("size")) throw IOException("APK size mismatch")
-            val digest = apk.optString("digest")
-            if (digest.startsWith("sha256:")) {
+            file.outputStream().use { out -> transfer(RELEASE_APK, release.size, out, releaseAsset = true) }
+            if (file.length() != release.size) throw IOException("APK size mismatch")
+            if (release.digest != null) {
                 val actual = file.inputStream().use { input ->
                     val md = java.security.MessageDigest.getInstance("SHA-256")
                     val buf = ByteArray(8192)
@@ -111,7 +169,7 @@ internal object ExtrasSources {
                     }
                     md.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
                 }
-                if (!actual.equals(digest.removePrefix("sha256:"), ignoreCase = true)) {
+                if (!actual.equals(release.digest.substringAfter(':'), ignoreCase = true)) {
                     throw IOException("APK digest mismatch")
                 }
             }
@@ -121,19 +179,17 @@ internal object ExtrasSources {
             } else PackageManager.GET_SIGNATURES
             val remote = manager.getPackageArchiveInfo(file.absolutePath, flags)
                 ?: throw IOException("Invalid APK metadata")
-            if (remote.packageName != "com.example.dotanotify") throw IOException("Unexpected APK package")
             val installed = manager.getPackageInfo(context.packageName, flags)
             val installedSigners = signers(installed)
-            val remoteSigners = signers(remote)
-            return Release(
-                installed.versionName ?: version(installed).toString(),
-                remote.versionName ?: version(remote).toString(),
-                version(remote) > version(installed),
-                remote.packageName == installed.packageName &&
-                    installedSigners.isNotEmpty() && installedSigners == remoteSigners,
-            )
+            if (remote.packageName != installed.packageName || installedSigners.isEmpty() ||
+                installedSigners != signers(remote) || version(remote) <= version(installed) ||
+                (release.versionCode != null && version(remote) != release.versionCode) ||
+                remote.versionName != release.remoteVersion
+            ) throw IOException("APK cannot update this installation")
+            verified = true
+            return file
         } finally {
-            file.delete()
+            if (!verified) file.delete()
         }
     }
 
@@ -146,17 +202,17 @@ internal object ExtrasSources {
     private fun version(info: PackageInfo): Long =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
 
-    private fun json(url: String, maxSize: Long = 2 * 1024 * 1024L): JSONObject {
+    private fun json(url: String, maxSize: Long = 2 * 1024 * 1024L, releaseAsset: Boolean = false): JSONObject {
         val out = java.io.ByteArrayOutputStream()
-        transfer(url, maxSize, out)
+        transfer(url, maxSize, out, releaseAsset)
         return JSONObject(out.toString(Charsets.UTF_8.name()))
     }
 
     private class SourceHttpError(val status: Int) : IOException("Source HTTP $status")
 
-    private fun transfer(url: String, limit: Long, out: OutputStream, apk: Boolean = false) {
+    private fun transfer(url: String, limit: Long, out: OutputStream, releaseAsset: Boolean = false) {
         var next = URL(url)
-        val allowedHosts = if (apk) {
+        val allowedHosts = if (releaseAsset) {
             setOf("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")
         } else setOf("api.github.com", "api.steampowered.com", "store.steampowered.com")
         repeat(5) {
@@ -168,8 +224,8 @@ internal object ExtrasSources {
                 connection.instanceFollowRedirects = false
                 connection.connectTimeout = 5_000
                 connection.readTimeout = 8_000
-                connection.setRequestProperty("User-Agent", "DotaUpdater/1.7")
-                connection.setRequestProperty("Accept", if (apk) "application/octet-stream" else "application/json")
+                connection.setRequestProperty("User-Agent", "DotaUpdater/${BuildConfig.VERSION_NAME}")
+                connection.setRequestProperty("Accept", if (releaseAsset) "application/octet-stream" else "application/json")
                 val status = connection.responseCode
                 if (status in setOf(301, 302, 303, 307, 308)) {
                     val location = connection.getHeaderField("Location") ?: throw IOException("Missing redirect")

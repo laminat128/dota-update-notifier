@@ -16,8 +16,6 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -37,7 +35,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-class MainActivity : Activity() {
+class MainActivity : MotionActivity() {
     private lateinit var palette: Palette
     private lateinit var status: TextView
     private lateinit var lastEvent: TextView
@@ -45,33 +43,17 @@ class MainActivity : Activity() {
     private lateinit var patchTitle: TextView
     private lateinit var patchSummary: TextView
     private lateinit var patchLink: Button
-    private lateinit var buildNote: TextView
     private lateinit var checkOutcome: TextView
-    private lateinit var checkCard: LinearLayout
     private lateinit var checkStamp: TextView
     private lateinit var checkNow: Button
-    private val copper: Int get() = if (appliedThemeLight) 0xFFA13F29.toInt() else 0xFFF48766.toInt()
-    private val actionCopper = 0xFFF48766.toInt()
     private var checkingNow = false
+    private var indexedPatch: String? = null
     private lateinit var diagnostics: LinearLayout
-    private lateinit var countdown: TextView
-    private lateinit var branchStatus: TextView
-    private lateinit var favoritesStatus: TextView
-    private lateinit var favoriteTiles: LinearLayout
-    private var renderedFavorites: List<PatchNotesData.Hero> = emptyList()
-    private val uiClock = Handler(Looper.getMainLooper())
-    private val tickEta = object : Runnable {
-        override fun run() {
-            if (::countdown.isInitialized) refreshCountdown()
-            uiClock.postDelayed(this, 1_000L)
-        }
-    }
     private val statusUpdates = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Config.KEY_LAST_CHECK || key == Config.KEY_BACKGROUND_LAST_CHECK ||
             key == Config.KEY_LAST_CHECK_REASON || key == Config.KEY_BACKGROUND_REASON ||
             key == Config.KEY_CHECK_COUNT || key == Config.KEY_CHECK_WARNING ||
-            key == Config.KEY_LATEST_PATCH || key == Config.KEY_BUILD_WITHOUT_NOTES ||
-            key == SteamBranchMonitor.onBranchStateChangedKey || key == SteamBranchMonitor.statusKey) {
+            key == Config.KEY_LATEST_PATCH || key == Config.KEY_BUILD_WITHOUT_NOTES) {
             refreshStatus()
         }
     }
@@ -80,20 +62,19 @@ class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private var appliedLang: String = ""
     private var appliedThemeLight: Boolean = false
+    private var appliedRadar: Boolean = true
+    private var battlefieldBackdrop: RadarBackdrop? = null
     private var versionTapCount = 0
     private var versionTapLast = 0L
     private var easterEggPlayer: MediaPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        palette = Theme.current(this).let { standard ->
-            if (Theme.isLight(this)) standard.copy(bg = 0xFFF5F3F0.toInt(), border = 0xFFD8D1C9.toInt())
-            else standard.copy(bg = 0xFF151A21.toInt(), surface = 0xFF202833.toInt(),
-                field = 0xFF202833.toInt(), text = 0xFFF5F2ED.toInt(), muted = 0xFFAEBAC9.toInt(),
-                border = 0xFF303A47.toInt(), ok = 0xFF9BE0C2.toInt())
-        }
+        palette = Theme.current(this)
+        indexedPatch = PatchNotesData.cachedLatestVersion(this)
         appliedLang = L10n.language(this)
         appliedThemeLight = Theme.isLight(this)
+        appliedRadar = RadarBackdrop.enabled(this)
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
         val currentUrl = prefs.getString(Config.KEY_URL, BuildConfig.EVENTS_URL) ?: BuildConfig.EVENTS_URL
 
@@ -106,58 +87,56 @@ class MainActivity : Activity() {
         val margin = dp(20)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.bg)
-            setPadding(margin, dp(14), margin, dp(22))
+            setPadding(margin, dp(12), margin, dp(24))
         }
 
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(this@MainActivity).apply {
-                text = L10n.t(this@MainActivity, "updates")
-                textSize = 25f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(palette.text)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            addView(Button(this@MainActivity).apply {
-                text = "⚙"
-                textSize = 22f
-                isAllCaps = false
-                setTextColor(palette.text)
-                background = flatBackground(palette.surface, palette.border)
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(this@MainActivity).apply {
+                    text = L10n.t(this@MainActivity, "updates")
+                    textSize = 34f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(palette.text)
+                    if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+                })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(android.widget.ImageButton(this@MainActivity).apply {
+                setImageResource(R.drawable.ic_radar_settings)
+                imageTintList = android.content.res.ColorStateList.valueOf(palette.muted)
+                scaleType = android.widget.ImageView.ScaleType.CENTER
+                background = ButtonFx.plain(this@MainActivity, palette.surface, palette.border, dp(12).toFloat())
                 contentDescription = tr("Настройки", "Settings", "Налаштування")
                 setPadding(0, 0, 0, 0)
-                minWidth = dp(48)
-                minHeight = dp(48)
+                minimumWidth = dp(48)
+                minimumHeight = dp(48)
                 setOnClickListener {
                     startActivityForResult(Intent(this@MainActivity, SettingsActivity::class.java), 200)
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(12) }
             })
         })
-        content.addView(space(14))
-        content.addView(eyebrow(tr("Проверка обновлений", "Update check", "Перевірка оновлень"), palette.muted))
-        content.addView(space(7))
+        content.addView(dashboardLine().apply {
+            text = tr("Патчи и сборки Steam", "Patches and Steam builds", "Патчі та збірки Steam")
+            setTextColor(palette.muted)
+        })
+        content.addView(space(16))
         checkOutcome = dashboardLine().apply {
-            textSize = 20f
-            setTypeface(typeface, Typeface.BOLD)
+            textSize = 17f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            compoundDrawablePadding = dp(8)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         checkStamp = dashboardLine().apply { setTextColor(palette.muted); textSize = 13f }
-        checkCard = LinearLayout(this).apply {
+        val checkCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(palette.surface)
-            setPadding(dp(15), dp(10), dp(15), dp(10))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             addView(checkOutcome)
             addView(checkStamp)
         }
-        content.addView(checkCard)
-        content.addView(space(12))
-        countdown = dashboardLine().apply { setTextColor(palette.muted); textSize = 12f }
-        branchStatus = dashboardLine().apply { textSize = 14f }
-        favoritesStatus = dashboardLine().apply { setTextColor(palette.muted) }
-
         status = TextView(this).apply {
             textSize = 15f
             setTextColor(palette.text)
@@ -171,8 +150,9 @@ class MainActivity : Activity() {
         }
 
         patchTitle = TextView(this).apply {
-            textSize = 39f
-            setTypeface(typeface, Typeface.BOLD)
+            textSize = 38f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            fontFeatureSettings = "tnum"
             setTextColor(palette.text)
         }
         patchSummary = TextView(this).apply {
@@ -181,43 +161,29 @@ class MainActivity : Activity() {
             setPadding(0, dp(8), 0, dp(4))
         }
         patchLink = flatAction(L10n.t(this, "patch_card_open")) { }
-        buildNote = TextView(this).apply {
-            textSize = 14f
-            setTextColor(palette.muted)
-            setPadding(0, dp(8), 0, 0)
-        }
         patchCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(palette.surface)
-            setPadding(dp(16), dp(14), dp(16), dp(10))
-            addView(eyebrow(tr("Последний патч", "Latest patch", "Останній патч"), copper))
+            background = ButtonFx.plain(this@MainActivity, palette.surface, palette.border, dp(16).toFloat())
+            setPadding(dp(16), dp(16), dp(16), dp(8))
+            addView(eyebrow(tr("Последний патч Valve", "Latest Valve patch", "Останній патч Valve"), palette.muted))
             addView(patchTitle)
-            addView(flatAction(tr("Читать патчноуты →", "Read patch notes →", "Читати патчноути →"), true) {
+            addView(flatAction(tr("Читать патчноуты", "Read patch notes", "Читати патчноути")) {
                 val current = PatchCard.load(getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE))
-                startActivity(PatchNotesActivity.intent(this@MainActivity, current?.version))
+                startActivity(PatchNotesActivity.intent(this@MainActivity, current?.version ?: indexedPatch))
             })
-            addView(buildNote)
         }
-        content.addView(patchCard)
-        content.addView(space(12))
-        content.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = flatBackground(palette.surface, null)
-            setPadding(dp(15), dp(10), dp(15), dp(10))
-            isClickable = true
-            isFocusable = true
-            addView(eyebrow(tr("Тестовые ветки Steam", "Steam test branches", "Тестові гілки Steam"), palette.text))
-            addView(branchStatus)
-            setOnClickListener { startActivity(Intent(this@MainActivity, ReleaseBranchesActivity::class.java)) }
-        })
-        content.addView(space(12))
         checkNow = Button(this).apply {
             isAllCaps = false
-            textSize = 17f
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(0xFF241711.toInt())
-            background = buttonBg(actionCopper, null)
-            minHeight = dp(52)
+            textSize = 16f
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            setPadding(0, 0, dp(8), 0)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ColorStateList(
+                arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                intArrayOf(palette.muted, palette.accentText),
+            ))
+            background = flatBackground(Color.TRANSPARENT, null)
+            minHeight = dp(48)
             setOnClickListener {
                 if (checkingNow) return@setOnClickListener
                 checkingNow = true
@@ -241,20 +207,17 @@ class MainActivity : Activity() {
                         if (check == null) checkOutcome.text = message
                         toast(message)
                     }
+                    refreshOfficialPatch()
                 }
             }
         }
-        content.addView(checkNow)
-        content.addView(countdown)
+        checkCard.addView(checkNow, LinearLayout.LayoutParams(-1, -2))
+        content.addView(checkCard)
         content.addView(space(12))
-        content.addView(favoritesStatus)
-        favoriteTiles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; visibility = View.GONE }
-        content.addView(favoriteTiles)
-        content.addView(flatAction(tr("Статус серверов", "Server status", "Стан серверів")) {
-            openExtras(ExtrasActivity.SECTION_SERVERS)
-        })
-        content.addView(flatAction(tr("Календарь событий", "Event calendar", "Календар подій")) {
-            openExtras(ExtrasActivity.SECTION_CALENDAR)
+        content.addView(patchCard)
+        content.addView(space(12))
+        content.addView(flatAction(tr("История сигналов", "Signal history", "Історія сигналів")) {
+            startActivity(Intent(this, HistoryActivity::class.java))
         })
         diagnostics = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -299,33 +262,16 @@ class MainActivity : Activity() {
         }
 
         val scroller = ScrollView(this).apply {
-            setBackgroundColor(palette.bg)
+            background = RadarBackdrop.of(this@MainActivity, palette.bg, featured = true)
+            battlefieldBackdrop = background as? RadarBackdrop
             addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.bg)
+            background = android.graphics.drawable.ColorDrawable(palette.bg)
             addView(scroller, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(View(this@MainActivity).apply { setBackgroundColor(palette.border) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(dp(9), dp(3), dp(9), dp(3))
-                fun tab(label: String, current: Boolean = false, go: () -> Unit) {
-                    addView(flatAction(label, current, centered = true, onClick = go).apply {
-                        textSize = 12f
-                        maxLines = 1
-                        isSelected = current
-                        if (current) setTypeface(typeface, Typeface.BOLD)
-                    }, LinearLayout.LayoutParams(0, dp(48), 1f))
-                }
-                tab(tr("Главная", "Home", "Головна"), true) { scroller.smoothScrollTo(0, 0) }
-                tab(tr("История", "History", "Історія")) { startActivity(Intent(this@MainActivity, HistoryActivity::class.java)) }
-                tab(tr("Патчи", "Patches", "Патчі")) { startActivity(PatchNotesActivity.intent(this@MainActivity)) }
-                tab(tr("Герои", "Heroes", "Герої")) { startActivity(HeroCatalogActivity.intent(this@MainActivity)) }
-                tab(tr("Предметы", "Items", "Предмети")) { startActivity(Intent(this@MainActivity, ItemCatalogActivity::class.java)) }
-            })
+            CatalogNav.attach(this, this@MainActivity, "home", palette) { scroller.smoothScrollTo(0, 0) }
             addView(TextView(this@MainActivity).apply {
                 text = "v${BuildConfig.VERSION_NAME}"
                 textSize = 12f
@@ -346,7 +292,6 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
-        ButtonFx.setup(checkNow)
 
         Notifications.ensureChannel(this)
         DotaScheduler.schedule(this)
@@ -358,19 +303,17 @@ class MainActivity : Activity() {
             DotaChecker.check(this)
             runCatching { DotaStatusWidget.refresh(this) }
             runOnUiThread { refreshStatus() }
+            refreshOfficialPatch()
         }
     }
 
     override fun onStart() {
         super.onStart()
-        uiClock.removeCallbacks(tickEta)
-        uiClock.post(tickEta)
         getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(statusUpdates)
     }
 
     override fun onStop() {
-        uiClock.removeCallbacks(tickEta)
         getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(statusUpdates)
         super.onStop()
@@ -380,11 +323,18 @@ class MainActivity : Activity() {
         super.onResume()
         val lang = L10n.language(this)
         val light = Theme.isLight(this)
-        if (lang != appliedLang || light != appliedThemeLight) {
+        if (lang != appliedLang || light != appliedThemeLight || appliedRadar != RadarBackdrop.enabled(this)) {
             recreate()
             return
         }
+        if (DotaMotion.enabled(this)) battlefieldBackdrop?.playMatch() else battlefieldBackdrop?.hideMatch()
+        indexedPatch = PatchNotesData.cachedLatestVersion(this) ?: indexedPatch
         refreshStatus()
+    }
+
+    override fun onPause() {
+        battlefieldBackdrop?.pauseMatch()
+        super.onPause()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -524,14 +474,14 @@ class MainActivity : Activity() {
             successTone -> palette.ok
             else -> palette.text
         }
-        val tile = when {
-            issue -> if (appliedThemeLight) 0xFFFFE9CF.toInt() else 0xFF403225.toInt()
-            successTone -> if (appliedThemeLight) 0xFFDDF1E6.toInt() else 0xFF20362F.toInt()
-            else -> palette.surface
+        checkOutcome.setTextColor(palette.text)
+        val marker = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(checkColor)
+            setBounds(0, 0, dp(8), dp(8))
         }
-        checkOutcome.setTextColor(checkColor)
-        checkCard.background = rounded(tile)
-        checkStamp.setTextColor(checkColor)
+        checkOutcome.setCompoundDrawablesRelative(marker, null, null, null)
+        checkStamp.setTextColor(palette.muted)
         checkStamp.text = when {
             checkingNow || check.isBlank() -> ""
             issue && success.isNotBlank() -> tr("Последняя успешная проверка", "Last successful check", "Остання успішна перевірка") + ": " + success
@@ -596,64 +546,7 @@ class MainActivity : Activity() {
             )
         }
         lastEvent.text = spannable
-        refreshCountdown()
-        val branchCheck = SteamBranchMonitor.status(this)
-        val tests = SteamBranchMonitor.branches(this).filter { it.name != SteamBranchMonitor.PUBLIC }
-        branchStatus.text = when {
-            reason == "no_internet" && tests.isEmpty() ->
-                tr("Нет данных без сети", "No data while offline", "Немає даних без мережі")
-            branchCheck.lastSuccessfulFetchAtMillis == null ->
-                tr("нет данных", "no data", "немає даних")
-            tests.isEmpty() && branchCheck.latestFetchSucceeded == false ->
-                tr("последняя проверка не удалась", "last check failed", "остання перевірка не вдалася")
-            tests.isEmpty() ->
-                tr("в открытых данных не видны", "not visible in public data", "не видно в публічних даних")
-            else -> tests.take(3).joinToString(", ") { it.name } +
-                if (branchCheck.latestFetchSucceeded == false) tr(" (кэш)", " (cached)", " (кеш)") else ""
-        }
-        refreshFavorites()
         refreshPatchCard(prefs)
-    }
-
-    private fun refreshFavorites() {
-        val heroes = PatchNotesData.favoriteHeroes(this).take(4)
-        val heading = tr("Избранные герои", "Favorite heroes", "Улюблені герої")
-        favoritesStatus.text = if (heroes.isEmpty())
-            heading + ": " + tr("не выбраны", "none selected", "не вибрано") else heading
-        if (renderedFavorites == heroes) return
-        renderedFavorites = heroes
-        favoriteTiles.removeAllViews()
-        favoriteTiles.visibility = if (heroes.isEmpty()) View.GONE else View.VISIBLE
-        for (hero in heroes) {
-            favoriteTiles.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                background = flatBackground(palette.surface, null)
-                isFocusable = true
-                isClickable = true
-                setPadding(dp(4), dp(5), dp(4), dp(5))
-                setOnClickListener { showFavoriteHero(hero) }
-                hero.slug?.let { slug ->
-                    addView(PatchNotesImages.thumbnail(this@MainActivity, slug, hero = true, placeholder = palette.field)
-                        .apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
-                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)))
-                }
-                addView(TextView(this@MainActivity).apply {
-                    text = hero.name
-                    textSize = 11f
-                    maxLines = 2
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    gravity = Gravity.CENTER
-                    setTextColor(palette.text)
-                    setPadding(0, dp(4), 0, 0)
-                })
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) })
-        }
-        repeat(4 - heroes.size) { favoriteTiles.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f)) }
-    }
-
-    private fun showFavoriteHero(hero: PatchNotesData.Hero) {
-        startActivity(HeroCatalogActivity.intent(this, hero.id))
     }
 
     private fun tr(ru: String, en: String, uk: String) = rText(this, ru, en, uk)
@@ -664,27 +557,11 @@ class MainActivity : Activity() {
         setPadding(0, dp(5), 0, dp(5))
     }
 
-    private fun refreshCountdown() {
-        val remaining = DotaScheduler.nextCheckEta(this)
-        countdown.text = when {
-            remaining == null -> tr("Следующая проверка: пока без оценки", "Next check: no estimate yet", "Наступна перевірка: поки без оцінки")
-            remaining == 0L -> tr("Ожидаем следующую проверку Android", "Waiting for Android to run the next check", "Очікуємо наступну перевірку Android")
-            else -> {
-                val s = (remaining + 999L) / 1000L
-                val duration = String.format(java.util.Locale.ROOT, "%02d:%02d", s / 60, s % 60)
-                tr("Следующая проверка примерно через %s", "Next check in about %s", "Наступна перевірка приблизно через %s").format(duration)
-            }
-        }
-    }
-
-    private fun openExtras(section: String) {
-        startActivity(Intent(this, ExtrasActivity::class.java).putExtra(ExtrasActivity.EXTRA_SECTION, section))
-    }
-
     private fun refreshPatchCard(prefs: SharedPreferences) {
         val patch = PatchCard.load(prefs)
-        patchTitle.text = patch?.version ?: patch?.title ?: L10n.t(this, "patch_card_empty")
-        patchTitle.textSize = if (patch?.version != null) 39f else 21f
+        val number = patch?.version ?: indexedPatch
+        patchTitle.text = number ?: tr("Патчноуты Dota 2", "Dota 2 patch notes", "Патчноути Dota 2")
+        patchTitle.textSize = if (number != null) 38f else 21f
         patchSummary.text = patch?.text.orEmpty()
         patchSummary.maxLines = 2
         patchSummary.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -700,12 +577,14 @@ class MainActivity : Activity() {
                 }
             }
         }
-        val build = prefs.getString(Config.KEY_BUILD_WITHOUT_NOTES, "").orEmpty()
-        buildNote.visibility = if (build.isBlank()) View.GONE else View.VISIBLE
-        buildNote.text = if (build.isBlank()) "" else if (build == "unknown") {
-            L10n.t(this, "build_only_unknown")
-        } else {
-            L10n.t(this, "build_only", build)
+    }
+
+    private fun refreshOfficialPatch() {
+        val version = runCatching { PatchNotesData.latestVersion(this) }.getOrNull() ?: return
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            indexedPatch = version
+            refreshPatchCard(getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE))
         }
     }
 
@@ -716,12 +595,11 @@ class MainActivity : Activity() {
         text = label
         textSize = 12f
         setTypeface(typeface, Typeface.BOLD)
-        letterSpacing = 0.045f
         setTextColor(color)
     }
 
     private fun flatBackground(fill: Int, stroke: Int?) =
-        RippleDrawable(ColorStateList.valueOf(0x26F48766), rounded(fill, stroke), rounded(Color.WHITE))
+        RippleDrawable(ColorStateList.valueOf(if (appliedThemeLight) 0x18000000 else 0x24FFFFFF), rounded(fill, stroke), rounded(Color.WHITE))
 
     private fun flatAction(
         label: String,
@@ -733,7 +611,7 @@ class MainActivity : Activity() {
         isAllCaps = false
         textSize = 15f
         gravity = Gravity.CENTER_VERTICAL or if (centered) Gravity.CENTER_HORIZONTAL else Gravity.START
-        setTextColor(if (accent) copper else palette.text)
+        setTextColor(if (accent) palette.accentText else palette.text)
         background = flatBackground(Color.TRANSPARENT, null)
         minWidth = 0
         minimumWidth = 0

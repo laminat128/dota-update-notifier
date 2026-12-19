@@ -3,8 +3,13 @@ package com.example.dotanotify
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
@@ -15,33 +20,38 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
-class PatchNotesActivity : Activity() {
+class PatchNotesActivity : MotionActivity() {
     private lateinit var palette: Palette
     private lateinit var patchHeading: TextView
     private lateinit var body: LinearLayout
     private lateinit var results: LinearLayout
     private lateinit var favoritesButton: Button
-    private lateinit var filterButton: Button
+    private lateinit var bottomNav: View
+    private val filterButtons = mutableListOf<Button>()
+    private val copper: Int get() = palette.accentText
     private var data: PatchNotesData.Notes? = null
     private var heroes: List<PatchNotesData.Hero> = emptyList()
     private var limit = 20
-    private var filter = 0
+    private var filter = PERSONAL
     private var query = ""
     private var loadToken = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         palette = Theme.current(this)
+        filter = savedInstanceState?.getInt(STATE_FILTER, PERSONAL)?.takeIf { it in PERSONAL..ITEMS } ?: PERSONAL
+        query = savedInstanceState?.getString(STATE_QUERY).orEmpty()
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
             WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         val frame = column().apply {
-            setBackgroundColor(palette.bg)
+            background = RadarBackdrop.of(this@PatchNotesActivity, palette.bg)
             isFocusableInTouchMode = true
             if (Build.VERSION.SDK_INT < 30) fitsSystemWindows = true
         }
@@ -49,31 +59,41 @@ class PatchNotesActivity : Activity() {
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             val keyboard = insets.getInsets(WindowInsets.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
+            if (::bottomNav.isInitialized) {
+                val visible = if (insets.isVisible(WindowInsets.Type.ime())) View.GONE else View.VISIBLE
+                if (bottomNav.visibility != visible) bottomNav.visibility = visible
+            }
             insets
         }
         val header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(10), dp(16), dp(6))
+            setPadding(dp(8), dp(4), dp(16), dp(4))
             addView(button("←") { finish() }.apply {
+                textSize = 24f
+                gravity = Gravity.CENTER
+                setPaddingRelative(0, 0, 0, 0)
                 contentDescription = L10n.t(this@PatchNotesActivity, "back")
-            }, LinearLayout.LayoutParams(dp(54), dp(50)).apply { marginEnd = dp(12) })
-            addView(label(t("Патчноуты", "Patch notes", "Патчноути"), 23f, palette.text, true))
+            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(4) })
+            addView(heading(t("Патчноуты", "Patch notes", "Патчноути"), 23f))
         }
         frame.addView(header)
-        body = column().apply { setPadding(dp(16), dp(4), dp(16), dp(20)) }
+        body = column().apply { setPadding(dp(16), 0, dp(16), dp(20)) }
         frame.addView(ScrollView(this).apply {
             isFillViewport = true
             addView(body)
         }, LinearLayout.LayoutParams(-1, 0, 1f))
-        patchHeading = label("", 17f, palette.muted)
+        patchHeading = label("", 14f, palette.muted)
         body.addView(patchHeading)
         val searchBox = EditText(this).apply {
-            hint = t("Найти героя, предмет или изменение", "Find a hero, item or change", "Знайти героя, предмет або зміну")
+            hint = t("Поиск по патчу", "Search this patch", "Пошук у патчі")
+            textSize = 16f
+            minHeight = dp(48)
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
             setSingleLine()
-            setPadding(dp(13), dp(12), dp(13), dp(12))
-            background = ButtonFx.plain(this@PatchNotesActivity, palette.field, palette.border, dp(12).toFloat())
+            setText(query)
+            setPaddingRelative(dp(12), dp(8), dp(12), dp(8))
+            background = rounded(palette.field, palette.border)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -85,16 +105,29 @@ class PatchNotesActivity : Activity() {
             })
         }
         body.addView(searchBox, gap())
-        filterButton = button("") { chooseFilter() }
-        body.addView(filterButton, gap())
+        body.addView(filterRow(), gap(4))
         favoritesButton = button("") { chooseFavorites() }
-        body.addView(favoritesButton, gap())
+        body.addView(favoritesButton)
+        body.addView(View(this).apply { setBackgroundColor(palette.border) }, LinearLayout.LayoutParams(-1, dp(1)))
         results = column()
         body.addView(results)
+        bottomNav = CatalogNav.attach(frame, this, "patches", palette)
         setContentView(frame)
         frame.requestFocus()
         updateControls()
         load()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(STATE_FILTER, filter)
+        outState.putString(STATE_QUERY, query)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateControls()
+        render()
     }
 
     private fun load() {
@@ -112,8 +145,7 @@ class PatchNotesActivity : Activity() {
                 updateControls()
                 result.onSuccess {
                     data = it
-                    patchHeading.text = t("Патч ${it.version} · официальный источник Valve",
-                        "Patch ${it.version} · official Valve source", "Патч ${it.version} · офіційне джерело Valve")
+                    patchHeading.text = t("Патч ${it.version} · Valve", "Patch ${it.version} · Valve", "Патч ${it.version} · Valve")
                     render()
                 }.onFailure {
                     patchHeading.text = t("Не удалось получить патчноуты Valve", "Couldn’t load Valve patch notes", "Не вдалося отримати патчноути Valve")
@@ -123,16 +155,36 @@ class PatchNotesActivity : Activity() {
         }.start()
     }
 
-    private fun chooseFilter() {
-        val names = filters()
-        AlertDialog.Builder(this).setTitle(t("Показывать", "Show", "Показувати"))
-            .setSingleChoiceItems(names, filter) { dialog, selected ->
-                filter = selected
-                limit = 20
-                dialog.dismiss()
-                updateControls()
-                render()
-            }.setNegativeButton(android.R.string.cancel, null).show()
+    private fun filterRow() = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(LinearLayout(this@PatchNotesActivity).apply {
+            filters().forEachIndexed { index, name ->
+                val chip = Button(this@PatchNotesActivity).apply {
+                    text = name
+                    textSize = 14f
+                    isAllCaps = false
+                    setSingleLine()
+                    minimumWidth = 0
+                    minWidth = 0
+                    minimumHeight = dp(48)
+                    minHeight = dp(48)
+                    setPaddingRelative(dp(12), 0, dp(12), 0)
+                    stateListAnimator = null
+                    setOnClickListener {
+                        if (filter != index) {
+                            filter = index
+                            limit = 20
+                            updateControls()
+                            render()
+                        }
+                    }
+                }
+                filterButtons += chip
+                addView(chip, LinearLayout.LayoutParams(-2, -2).apply {
+                    if (index > PERSONAL) marginStart = dp(4)
+                })
+            }
+        })
     }
 
     private fun chooseFavorites() {
@@ -148,16 +200,27 @@ class PatchNotesActivity : Activity() {
             }.setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(t("Сохранить", "Save", "Зберегти")) { _, _ ->
                 PatchNotesData.saveFavorites(this, selected)
+                limit = 20
                 updateControls()
                 render()
             }.show()
     }
 
-    private fun filters() = arrayOf(t("Все изменения", "All changes", "Усі зміни"),
-        t("Герои", "Heroes", "Герої"), t("Предметы", "Items", "Предмети"), t("Избранные", "Favorites", "Обрані"))
+    private fun filters() = arrayOf(
+        t("Для меня", "For me", "Для мене"),
+        t("Все", "All", "Усі"),
+        t("Герои", "Heroes", "Герої"),
+        t("Предметы", "Items", "Предмети"),
+    )
 
     private fun updateControls() {
-        filterButton.text = filters()[filter]
+        filterButtons.forEachIndexed { index, button ->
+            val selected = index == filter
+            button.isSelected = selected
+            button.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+            button.setTextColor(if (selected) copper else palette.muted)
+            button.background = touchBackground(if (selected) palette.surface else Color.TRANSPARENT, 4)
+        }
         val count = PatchNotesData.favoriteIds(this).size
         favoritesButton.text = t("Избранные герои ($count)", "Favorite heroes ($count)", "Обрані герої ($count)")
     }
@@ -166,23 +229,29 @@ class PatchNotesActivity : Activity() {
         val value = data ?: return
         val favorites = PatchNotesData.favoriteIds(this)
         val q = query.lowercase(Locale.ROOT)
-        val groups = value.groups.filter { group ->
+        val matched = value.groups.filter { group ->
             val applies = when (filter) {
-                1 -> group.kind == "hero"
-                2 -> group.kind == "item"
-                3 -> group.heroId != null && group.heroId in favorites
+                HEROES -> group.kind == "hero"
+                ITEMS -> group.kind == "item"
                 else -> true
             }
             applies && (q.isEmpty() || group.title.lowercase(Locale.ROOT).contains(q)
                 || group.alias.lowercase(Locale.ROOT).contains(q)
                 || group.lines.any { it.text.lowercase(Locale.ROOT).contains(q) })
         }
+        val favoriteCount = if (filter == PERSONAL) matched.count { it.heroId in favorites } else 0
+        val groups = if (favoriteCount > 0) matched.sortedByDescending { it.heroId in favorites } else matched
         results.removeAllViews()
         if (groups.isEmpty()) {
             results.addView(label(t("Нет подходящих изменений", "No matching changes", "Немає відповідних змін"), 16f, palette.muted), gap())
             return
         }
-        if (q.isEmpty() && filter == 0) {
+        if (q.isEmpty() && (filter == ALL || (filter == PERSONAL && favoriteCount == 0))) {
+            if (filter == PERSONAL && favorites.isNotEmpty()) {
+                results.addView(label(t("У избранных героев нет изменений в этом патче",
+                    "No changes for favorite heroes in this patch",
+                    "В обраних героїв немає змін у цьому патчі"), 15f, palette.muted), gap())
+            }
             val h = value.groups.count { it.kind == "hero" }
             val i = value.groups.count { it.kind == "item" }
             results.addView(label(t("Герои: $h  ·  Предметы: $i", "Heroes: $h  ·  Items: $i", "Герої: $h  ·  Предмети: $i"),
@@ -195,32 +264,39 @@ class PatchNotesActivity : Activity() {
                         ?.let { group.title + ": " + it.text }
                 }.take(3)
             if (highlights.isNotEmpty()) {
-                results.addView(label(t("Кратко · выдержки из Valve", "At a glance · Valve excerpts",
-                    "Коротко · витяги з Valve"), 16f, palette.text, true), gap())
+                results.addView(heading(t("Кратко · выдержки из Valve", "At a glance · Valve excerpts",
+                    "Коротко · витяги з Valve"), 16f), gap(12))
                 highlights.forEach { results.addView(label("• " + it, 14f, palette.muted), gap()) }
             }
         }
         val nerf = if (Theme.isLight(this)) 0xFFA62937.toInt() else 0xFFF9808B.toInt()
-        for (group in groups.take(limit)) {
+        for ((index, group) in groups.take(limit).withIndex()) {
+            if (favoriteCount > 0 && (index == 0 || index == favoriteCount)) {
+                val section = if (index == 0) t("Твои герои", "Your heroes", "Твої герої")
+                    else t("Остальные изменения", "Other changes", "Решта змін")
+                results.addView(heading(section, 18f), gap(12))
+            }
             val card = column().apply {
-                background = ButtonFx.plain(this@PatchNotesActivity, palette.surface, palette.border, dp(12).toFloat())
-                setPadding(dp(12), dp(10), dp(12), dp(12))
+                background = rounded(palette.surface, palette.border)
+                setPadding(dp(12), dp(12), dp(12), dp(12))
             }
             val name = if (group.heroId in favorites) "★ ${group.title}" else group.title
             card.addView(mediaHeading(name, group.heroSlug, true))
             if (group.heroId != null && group.heroSlug != null) {
-                PatchAbilityMedia.addHeroButton(card, group.heroId, group.heroSlug)
+                appendMediaAction(card) { PatchAbilityMedia.addHeroButton(card, group.heroId, group.heroSlug) }
             }
             for (line in group.lines) {
                 if (line.abilitySlug != null) {
                     card.addView(mediaHeading(line.text, line.abilitySlug, false))
-                    group.heroSlug?.let { PatchAbilityMedia.addButton(card, it, line.abilitySlug, line.text) }
+                    group.heroSlug?.let { slug ->
+                        appendMediaAction(card) { PatchAbilityMedia.addButton(card, slug, line.abilitySlug, line.text) }
+                    }
                     continue
                 }
                 val undecorated = when (line.polarity) { 1 -> "↑ ${line.text}"; -1 -> "↓ ${line.text}"; else -> line.text }
                 val shade = when (line.polarity) { 1 -> palette.ok; -1 -> nerf; else -> palette.text }
                 card.addView(label(undecorated, 15f, shade, line.indent == 0).apply {
-                    setPaddingRelative(dp((line.indent - 1).coerceAtLeast(0) * 10), dp(6), 0, 0)
+                    setPaddingRelative(dp((line.indent - 1).coerceAtLeast(0) * 8), dp(8), 0, 0)
                     setTextIsSelectable(true)
                 })
             }
@@ -239,13 +315,39 @@ class PatchNotesActivity : Activity() {
             PatchNotesImages.thumbnail(this@PatchNotesActivity, slug, hero, palette.field),
             LinearLayout.LayoutParams(dp(if (hero) 64 else 34), dp(34)).apply { marginEnd = dp(8) },
         )
-        addView(label(title, if (hero) 19f else 15f, palette.text, true), LinearLayout.LayoutParams(0, -2, 1f))
+        addView(heading(title, if (hero) 19f else 15f), LinearLayout.LayoutParams(0, -2, 1f))
     }
 
     private fun t(ru: String, en: String, uk: String) = PatchNotesData.word(this, ru, en, uk)
     private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    private fun gap() = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) }
+    private fun gap(top: Int = 8) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) }
+
+    private fun heading(value: String, size: Float) = label(value, size, palette.text, true).apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isAccessibilityHeading = true
+    }
+
+    private fun rounded(fill: Int, stroke: Int? = null, radius: Int = 8) = GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = dp(radius).toFloat()
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+
+    private fun touchBackground(fill: Int = Color.TRANSPARENT, inset: Int = 0): RippleDrawable {
+        val content = InsetDrawable(rounded(fill), 0, dp(inset), 0, dp(inset))
+        val mask = InsetDrawable(rounded(Color.WHITE), 0, dp(inset), 0, dp(inset))
+        return RippleDrawable(ColorStateList.valueOf(if (Theme.isLight(this)) 0x16000000 else 0x20FFFFFF), content, mask)
+    }
+
+    private fun appendMediaAction(container: LinearLayout, append: () -> Unit) {
+        val index = container.childCount
+        append()
+        (container.getChildAt(index) as? Button)?.apply {
+            styleQuietAction()
+            setTextColor(palette.text)
+            setPaddingRelative(0, 0, dp(8), 0)
+        }
+    }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         text = value
@@ -254,17 +356,32 @@ class PatchNotesActivity : Activity() {
         if (bold) setTypeface(typeface, Typeface.BOLD)
     }
 
+    private fun Button.styleQuietAction() {
+        isAllCaps = false
+        textSize = 14f
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        stateListAnimator = null
+        backgroundTintList = null
+        background = touchBackground()
+        setPaddingRelative(dp(8), 0, dp(8), 0)
+    }
+
     private fun button(value: String, action: () -> Unit) = Button(this).apply {
         text = value
-        isAllCaps = false
+        styleQuietAction()
         setTextColor(palette.text)
-        minHeight = dp(48)
-        background = ButtonFx.background(this@PatchNotesActivity, palette.button, palette.border, dp(12).toFloat())
         setOnClickListener { action() }
-        ButtonFx.setup(this)
     }
 
     companion object {
+        private const val PERSONAL = 0
+        private const val ALL = 1
+        private const val HEROES = 2
+        private const val ITEMS = 3
+        private const val STATE_FILTER = "patch_filter"
+        private const val STATE_QUERY = "patch_search"
         private const val EXTRA_VERSION = "patch_notes_version"
         fun intent(context: Context, version: String? = null): Intent =
             Intent(context, PatchNotesActivity::class.java).apply {

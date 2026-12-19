@@ -14,6 +14,8 @@ import java.util.TimeZone
 
 data class CheckResult(val count: Int, val error: String?, val checkedAt: String)
 
+data class HistorySignal(val type: String, val title: String, val details: String)
+
 data class HistoryRecord(
     val time: String,
     val title: String,
@@ -21,10 +23,12 @@ data class HistoryRecord(
     val types: Set<String> = emptySet(),
     val eventCount: Int = 0,
     val typeCounts: Map<String, Int> = emptyMap(),
+    val signals: List<HistorySignal> = emptyList(),
 )
 
 object DotaChecker {
     private const val MAX_HISTORY = 100
+    private const val MAX_SIGNALS_PER_CHECK = 40
 
     /**
      * [minIntervalMs] > 0 используется для фоновых проверок: если проверка
@@ -160,8 +164,15 @@ object DotaChecker {
         // Каждая проверка — отдельная запись в истории, даже если обновлений нет.
         val freshTypeCounts = fresh.mapNotNull { it.optString("type").takeIf(String::isNotBlank) }
             .groupingBy { it }.eachCount()
+        val signals = fresh.asSequence().mapNotNull { event ->
+            val type = event.optString("type").takeIf { it in setOf("patch", "build", "news", "event") }
+                ?: return@mapNotNull null
+            val title = event.optString("title").trim().take(240).takeIf(String::isNotBlank)
+                ?: return@mapNotNull null
+            HistorySignal(type, title, if (type == "build") event.optString("text").trim().take(400) else "")
+        }.take(MAX_SIGNALS_PER_CHECK).toList()
         pushHistory(prefs, checkedAt, newStatus.ifBlank { L10n.t(context, "no_updates") }, freshDetails,
-            freshTypeCounts, fresh.size)
+            freshTypeCounts, fresh.size, signals)
 
         val editor = prefs.edit()
             .putBoolean(Config.KEY_INITIALIZED, !firstRun || successfulSources > 0)
@@ -383,6 +394,16 @@ object DotaChecker {
                         counts.optInt(key, 0).takeIf { it > 0 }?.let { key to it }
                     }.toMap()
                 }.orEmpty(),
+                signals = node.optJSONArray("signals")?.let { values ->
+                    (0 until minOf(values.length(), MAX_SIGNALS_PER_CHECK)).mapNotNull { index ->
+                        val entry = values.optJSONObject(index) ?: return@mapNotNull null
+                        val type = entry.optString("type").takeIf { it in setOf("patch", "build", "news", "event") }
+                            ?: return@mapNotNull null
+                        val title = entry.optString("title").take(240).takeIf(String::isNotBlank)
+                            ?: return@mapNotNull null
+                        HistorySignal(type, title, entry.optString("text").take(400))
+                    }
+                }.orEmpty(),
             )
         }
         return result
@@ -395,6 +416,7 @@ object DotaChecker {
         details: String = "",
         typeCounts: Map<String, Int> = emptyMap(),
         eventCount: Int = 0,
+        signals: List<HistorySignal> = emptyList(),
     ) {
         val array = try {
             JSONArray(prefs.getString(Config.KEY_HISTORY, "[]") ?: "[]")
@@ -402,9 +424,17 @@ object DotaChecker {
             JSONArray()
         }
         val next = JSONArray()
-        next.put(JSONObject().put("time", time).put("title", title).put("text", details)
+        val record = JSONObject().put("time", time).put("title", title).put("text", details)
             .put("types", JSONArray(typeCounts.keys.sorted())).put("count", eventCount)
-            .put("type_counts", JSONObject(typeCounts)))
+            .put("type_counts", JSONObject(typeCounts))
+        if (signals.isNotEmpty()) {
+            record.put("signals", JSONArray().apply {
+                signals.forEach { signal ->
+                    put(JSONObject().put("type", signal.type).put("title", signal.title).put("text", signal.details))
+                }
+            })
+        }
+        next.put(record)
         for (i in 0 until array.length()) {
             if (next.length() >= MAX_HISTORY) break
             next.put(array.opt(i))

@@ -86,13 +86,17 @@ internal object PatchNotesData {
         return Notes(version, parse(c, response, heroMap, items, abilities), heroes, cached)
     }
 
-    private fun latestVersion(c: Context): String {
+    fun latestVersion(c: Context): String {
         val (index, _) = data(c, "index", "patchnoteslist?language=english", 30 * 60_000L)
-        return objects(index.optJSONArray("patches")).filter { VERSION.matches(it.optString("patch_number")) }
+        return newestVersion(index) ?: error("No official version")
+    }
+
+    fun cachedLatestVersion(c: Context): String? = cached(c, "index")?.let(::newestVersion)
+
+    private fun newestVersion(index: JSONObject): String? =
+        objects(index.optJSONArray("patches")).filter { VERSION.matches(it.optString("patch_number")) }
             .maxByOrNull { it.optLong("patch_timestamp") }
             ?.optString("patch_number")?.lowercase(Locale.ROOT)
-            ?: error("No official version")
-    }
 
     private fun patch(c: Context, version: String, lang: String): Pair<JSONObject, Boolean> {
         require(VERSION.matches(version))

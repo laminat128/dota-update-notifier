@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="DotaWindowMotion">
+        <item name="android:activityOpenEnterAnimation">@anim/dota_motion_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/dota_motion_stay</item>
+        <item name="android:activityCloseEnterAnimation">@anim/dota_motion_stay</item>
+        <item name="android:activityCloseExitAnimation">@anim/dota_motion_leave</item>
+    </style>
+    <style name="DotaSheetMotion">
+        <item name="android:windowEnterAnimation">@anim/dozor_sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/dozor_sheet_out</item>
+    </style>
+    <style name="DotaWindowMotionNone">
+        <item name="android:activityOpenEnterAnimation">@anim/dota_motion_none</item>
+        <item name="android:activityOpenExitAnimation">@anim/dota_motion_none</item>
+        <item name="android:activityCloseEnterAnimation">@anim/dota_motion_none</item>
+        <item name="android:activityCloseExitAnimation">@anim/dota_motion_none</item>
+        <item name="android:windowEnterAnimation">@anim/dota_motion_none</item>
+        <item name="android:windowExitAnimation">@anim/dota_motion_none</item>
+    </style>
+</resources>

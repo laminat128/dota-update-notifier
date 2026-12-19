@@ -11,7 +11,7 @@ import android.widget.TextView
 import java.text.DateFormat
 import java.util.Date
 
-class ReleaseBranchesActivity : Activity() {
+class ReleaseBranchesActivity : MotionActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val p = Theme.current(this)
