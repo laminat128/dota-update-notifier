@@ -3,6 +3,7 @@ package com.example.dotanotify
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -18,7 +19,9 @@ class BootReceiver : BroadcastReceiver() {
                 // Пока телефон был выключен, проверок не было. Сразу ставим
                 // внеочередную проверку, чтобы не пропустить вышедший патч.
                 DotaScheduler.enqueueImmediateCheck(context)
-                DotaScheduler.startBackgroundService(context)
+                // Android 15+ does not allow dataSync foreground services from boot.
+                // Keep scheduled work active; foreground service starts from the app UI.
+                if (Build.VERSION.SDK_INT < 35) DotaScheduler.startBackgroundService(context)
             }
         }
     }

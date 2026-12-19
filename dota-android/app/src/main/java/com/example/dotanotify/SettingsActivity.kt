@@ -23,7 +23,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-class SettingsActivity : Activity() {
+class SettingsActivity : MotionActivity() {
     companion object {
         const val RESULT_CHECK_DETAILS = Activity.RESULT_FIRST_USER
     }
@@ -40,8 +40,7 @@ class SettingsActivity : Activity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.bg)
-            setPadding(dp(24), dp(24), dp(24), dp(48))
+            setPadding(dp(20), dp(12), dp(20), dp(32))
         }
 
         content.addView(LinearLayout(this).apply {
@@ -49,53 +48,58 @@ class SettingsActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             addView(Button(this@SettingsActivity).apply {
                 text = "←"
-                textSize = 22f
+                textSize = 21f
+                contentDescription = L10n.t(this@SettingsActivity, "back")
                 isAllCaps = false
                 setTextColor(palette.text)
-                background = buttonBg(palette.field, palette.border)
+                background = rowBackground(Color.TRANSPARENT)
                 setPadding(0, 0, 0, 0)
                 minWidth = dp(48)
                 minHeight = dp(48)
                 setOnClickListener { finish() }
-                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) }
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(8) }
             })
             addView(TextView(this@SettingsActivity).apply {
                 text = L10n.t(this@SettingsActivity, "settings")
-                textSize = 22f
+                textSize = 24f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 setTextColor(palette.text)
             })
         })
 
-        content.addView(space(24))
+        content.addView(space(16))
         content.addView(sectionTitle(L10n.t(this, "language")))
         content.addView(actionButton(languageLabel()) { showLanguageSheet() })
 
-        content.addView(space(24))
+        content.addView(space(20))
         content.addView(sectionTitle(L10n.t(this, "theme")))
         val light = Theme.isLight(this)
-        content.addView(option(L10n.t(this, "theme_dark"), !light) {
-            Theme.setLight(this, false)
-            changed()
-        })
-        content.addView(space(12))
-        content.addView(option(L10n.t(this, "theme_light"), light) {
-            Theme.setLight(this, true)
-            changed()
-        })
+        content.addView(options(
+            option(L10n.t(this, "theme_dark"), !light) { Theme.setLight(this, false); changed() },
+            option(L10n.t(this, "theme_light"), light) { Theme.setLight(this, true); changed() },
+        ))
 
-        content.addView(space(24))
+        content.addView(space(20))
+        content.addView(sectionTitle(tr("Фон приложения", "App background", "Тло застосунку")))
+        val radar = RadarBackdrop.enabled(this)
+        content.addView(options(
+            option(tr("Карта поля боя", "Battlefield map", "Карта поля бою"), radar) { RadarBackdrop.select(this, true); changed() },
+            option(tr("Однотонный", "Solid color", "Однотонне"), !radar) { RadarBackdrop.select(this, false); changed() },
+        ))
+        content.addView(space(20))
         content.addView(sectionTitle(L10n.t(this, "notification_filter")))
         val prefs = getSharedPreferences(Config.PREFS_NAME, MODE_PRIVATE)
         val patchesOnly = prefs.getBoolean(Config.KEY_PATCHES_ONLY, false)
-        content.addView(option(L10n.t(this, "notify_all"), !patchesOnly) {
-            prefs.edit().putBoolean(Config.KEY_PATCHES_ONLY, false).apply()
-            changed()
-        })
-        content.addView(space(12))
-        content.addView(option(L10n.t(this, "notify_patches_only"), patchesOnly) {
-            prefs.edit().putBoolean(Config.KEY_PATCHES_ONLY, true).apply()
-            changed()
-        })
+        content.addView(options(
+            option(L10n.t(this, "notify_all"), !patchesOnly) {
+                prefs.edit().putBoolean(Config.KEY_PATCHES_ONLY, false).apply()
+                changed()
+            },
+            option(L10n.t(this, "notify_patches_only"), patchesOnly) {
+                prefs.edit().putBoolean(Config.KEY_PATCHES_ONLY, true).apply()
+                changed()
+            },
+        ))
         content.addView(space(8))
         content.addView(TextView(this).apply {
             text = L10n.t(this@SettingsActivity, "notify_history_note")
@@ -151,7 +155,7 @@ class SettingsActivity : Activity() {
         content.addView(space(8))
         val testEnabled = prefs.getBoolean("notify_test_builds", false)
         val testLabel = tr("Уведомления о тестовых сборках", "Test build notifications", "Сповіщення про тестові збірки")
-        content.addView(option(testLabel + if (testEnabled) " ✓" else "", testEnabled) {
+        content.addView(option(testLabel, testEnabled) {
             prefs.edit().putBoolean("notify_test_builds", !testEnabled).apply()
             changed()
         })
@@ -165,6 +169,17 @@ class SettingsActivity : Activity() {
                 .putExtra(ExtrasActivity.EXTRA_SECTION, ExtrasActivity.SECTION_UPDATES))
         })
         content.addView(space(24))
+        content.addView(sectionTitle(tr("Dota 2", "Dota 2", "Dota 2")))
+        for ((section, label) in listOf(
+            ExtrasActivity.SECTION_SERVERS to tr("Статус серверов", "Server status", "Стан серверів"),
+            ExtrasActivity.SECTION_CALENDAR to tr("Календарь событий", "Event calendar", "Календар подій"),
+        )) {
+            content.addView(actionButton(label) {
+                startActivity(Intent(this, ExtrasActivity::class.java).putExtra(ExtrasActivity.EXTRA_SECTION, section))
+            })
+            content.addView(space(8))
+        }
+        content.addView(space(16))
         content.addView(sectionTitle(L10n.t(this, "privacy")))
         content.addView(actionButton(L10n.t(this, "privacy")) { showDialog(L10n.t(this, "privacy"), privacyText()) })
         content.addView(space(12))
@@ -172,10 +187,14 @@ class SettingsActivity : Activity() {
 
         val root = ScrollView(this).apply {
             setBackgroundColor(palette.bg)
-            addView(content, ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ))
+            isFillViewport = true
+            addView(content, ViewGroup.LayoutParams(-1, -2))
+            if (Build.VERSION.SDK_INT < 30) fitsSystemWindows = true
+        }
+        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
         }
         setContentView(root)
         ButtonFx.setup(root)
@@ -257,33 +276,54 @@ class SettingsActivity : Activity() {
 
     private fun sectionTitle(text: String) = TextView(this).apply {
         this.text = text
-        textSize = 15f
+        textSize = 13f
         setTextColor(palette.muted)
-        setPadding(0, 0, 0, dp(10))
+        setPadding(dp(4), 0, dp(4), dp(8))
+        if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+    }
+
+    private fun rowBackground(fill: Int) = android.graphics.drawable.RippleDrawable(
+        android.content.res.ColorStateList.valueOf(if (Theme.isLight(this)) 0x16000000 else 0x22FFFFFF),
+        ButtonFx.plain(this, fill, null, dp(12).toFloat()),
+        ButtonFx.plain(this, Color.WHITE, null, dp(12).toFloat()),
+    )
+
+    private fun options(first: Button, second: Button) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(first, LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = dp(4) })
+        addView(second, LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(4) })
     }
 
     private fun option(label: String, selected: Boolean, onClick: () -> Unit) =
-        Button(this).apply {
-            this.text = label
-            textSize = 14f
-            isAllCaps = false
-            setTextColor(if (selected) Color.WHITE else palette.text)
-            background = buttonBg(
-                if (selected) palette.accent else palette.button,
-                if (selected) null else palette.border,
-            )
-            setOnClickListener { onClick() }
+        flatRow(label, onClick).apply {
+            isSelected = selected
+            setTextColor(if (selected) palette.accentText else palette.text)
+            background = rowBackground(if (selected) palette.button else palette.surface)
+            val marker = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(if (selected) palette.accentText else Color.TRANSPARENT)
+                setStroke(dp(1), if (selected) palette.accentText else palette.muted)
+                setBounds(0, 0, dp(8), dp(8))
+            }
+            setCompoundDrawablesRelative(marker, null, null, null)
+            compoundDrawablePadding = dp(8)
         }
 
-    private fun actionButton(label: String, onClick: () -> Unit) =
-        Button(this).apply {
-            this.text = label
-            textSize = 14f
-            isAllCaps = false
-            setTextColor(palette.text)
-            background = buttonBg(palette.button, palette.border)
-            setOnClickListener { onClick() }
-        }
+    private fun actionButton(label: String, onClick: () -> Unit) = flatRow(label, onClick)
+
+    private fun flatRow(label: String, onClick: () -> Unit) = Button(this).apply {
+        text = label
+        textSize = 14f
+        isAllCaps = false
+        minHeight = dp(48)
+        minimumHeight = dp(48)
+        gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        setTextColor(palette.text)
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        background = rowBackground(palette.surface)
+        setOnClickListener { onClick() }
+    }
 
     private fun languageLabel(): String = when (L10n.language(this)) {
         "en" -> "${L10n.t(this, "language")}: English"

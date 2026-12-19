@@ -9,6 +9,7 @@ import android.text.Editable
 import android.text.Html
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
@@ -25,7 +26,7 @@ import java.net.URL
 import java.text.NumberFormat
 import java.util.Locale
 
-class HeroCatalogActivity : Activity() {
+class HeroCatalogActivity : MotionActivity() {
     private lateinit var palette: Palette
     private lateinit var content: LinearLayout
     private lateinit var title: TextView
@@ -47,7 +48,7 @@ class HeroCatalogActivity : Activity() {
         selectedSpell = savedInstanceState?.getInt("selectedSpell") ?: 0
         palette = Theme.current(this)
         val frame = column().apply {
-            setBackgroundColor(if (Theme.isLight(this@HeroCatalogActivity)) palette.bg else 0xFF151A21.toInt())
+            background = RadarBackdrop.of(this@HeroCatalogActivity, palette.bg)
             isFocusableInTouchMode = true
             if (Build.VERSION.SDK_INT < 30) fitsSystemWindows = true
         }
@@ -59,14 +60,14 @@ class HeroCatalogActivity : Activity() {
         }
         frame.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(10), dp(16), dp(6))
+            setPadding(dp(16), dp(12), dp(16), dp(8))
             addView(button("←") { goBack() }.apply {
                 contentDescription = L10n.t(this@HeroCatalogActivity, "back")
             }, LinearLayout.LayoutParams(dp(54), dp(48)).apply { marginEnd = dp(12) })
-            title = label(t("Герои", "Heroes", "Герої"), 24f, palette.text, true)
+            title = label(t("Герои", "Heroes", "Герої"), 26f, palette.text, true)
             addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         })
-        content = column().apply { setPadding(dp(16), dp(6), dp(16), dp(24)) }
+        content = column().apply { setPadding(dp(16), dp(8), dp(16), dp(24)) }
         scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
         frame.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         CatalogNav.attach(frame, this, "heroes", palette)
@@ -120,11 +121,12 @@ class HeroCatalogActivity : Activity() {
         scroll.scrollTo(0, 0)
         val searchBox = EditText(this).apply {
             setSingleLine()
-            hint = t("Поиск по имени героя", "Search by hero name", "Пошук за ім’ям героя")
+            hint = t("Найти героя", "Find a hero", "Знайти героя")
             setText(search)
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            minimumHeight = dp(48)
             background = ButtonFx.plain(this@HeroCatalogActivity, palette.field, palette.border, dp(12).toFloat())
         }
         content.addView(searchBox, gap())
@@ -137,8 +139,9 @@ class HeroCatalogActivity : Activity() {
             if (matching.isEmpty()) rows.addView(label(t("Ничего не найдено", "No heroes found", "Нікого не знайдено"), 16f, palette.muted), gap())
             matching.take(limit).forEach { h ->
                 val row = headline(h.name, h.slug, true).apply {
-                    background = ButtonFx.background(this@HeroCatalogActivity, palette.button, palette.border, dp(12).toFloat())
-                    setPadding(dp(10), dp(8), dp(10), dp(12))
+                    background = flatControl(this@HeroCatalogActivity, android.graphics.Color.TRANSPARENT)
+                    minimumHeight = dp(56)
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
                     isFocusable = true
                     setOnClickListener {
                         (getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
@@ -146,7 +149,9 @@ class HeroCatalogActivity : Activity() {
                         openHero(h)
                     }
                 }
-                rows.addView(row, gap())
+                rows.addView(row, LinearLayout.LayoutParams(-1, -2))
+                rows.addView(View(this).apply { setBackgroundColor(palette.border) },
+                    LinearLayout.LayoutParams(-1, dp(1)).apply { marginStart = dp(80) })
             }
             if (matching.size > limit) rows.addView(button(t("Показать ещё", "Show more", "Показати ще")) { limit += 30; render() }, gap())
         }
@@ -169,7 +174,10 @@ class HeroCatalogActivity : Activity() {
             val result = runCatching { HeroCatalogSource.load(applicationContext, hero.id) }.getOrNull()
             runOnUiThread {
                 if (!active(token)) return@runOnUiThread
-                if (result == null) error { openHero(hero) } else renderHero(hero, result)
+                if (result == null) error { openHero(hero) } else {
+                    renderHero(hero, result)
+                    DotaMotion.reveal(content)
+                }
             }
         }.start()
     }
@@ -177,8 +185,8 @@ class HeroCatalogActivity : Activity() {
     private fun renderHero(hero: PatchNotesData.Hero, info: JSONObject) {
         content.removeAllViews()
         val dark = !Theme.isLight(this)
-        val ember = if (dark) 0xFFF48766.toInt() else 0xFFA13F24.toInt()
-        val surface = if (dark) 0xFF202833.toInt() else palette.surface
+        val ember = palette.accentText
+        val surface = palette.surface
         val banner = FrameLayout(this).apply {
             background = ButtonFx.plain(this@HeroCatalogActivity, surface, palette.border, dp(14).toFloat())
             clipToOutline = true
@@ -198,6 +206,8 @@ class HeroCatalogActivity : Activity() {
             fun updateStar() {
                 val on = hero.id in favorites
                 star.text = if (on) "★" else "☆"
+                star.setTextColor(if (on) ember else palette.text)
+                star.isSelected = on
                 star.contentDescription = if (on) t("Убрать из избранного", "Remove from favorites", "Видалити з обраного")
                     else t("Добавить в избранное", "Add to favorites", "Додати до обраного")
             }
@@ -205,9 +215,9 @@ class HeroCatalogActivity : Activity() {
                 if (!favorites.add(hero.id)) favorites.remove(hero.id)
                 PatchNotesData.saveFavorites(this@HeroCatalogActivity, favorites)
                 updateStar()
-            }.apply { setTextColor(ember); textSize = 23f }
+            }.apply { textSize = 22f }
             updateStar()
-            addView(star, FrameLayout.LayoutParams(dp(54), dp(50), Gravity.TOP or Gravity.END).apply {
+            addView(star, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP or Gravity.END).apply {
                 topMargin = dp(8); marginEnd = dp(8)
             })
         }
@@ -215,37 +225,43 @@ class HeroCatalogActivity : Activity() {
         content.addView(banner, LinearLayout.LayoutParams(-1, dp(if (compactSpells) 104 else 156)))
         val nf = NumberFormat.getNumberInstance(L10n.locale(this)).apply { maximumFractionDigits = 2 }
         fun num(key: String) = number(info, key, nf)
-        val tiles = LinearLayout(this)
-        fun tile(prefix: String, name: String, color: Int) {
+        val tiles = LinearLayout(this).apply {
+            background = ButtonFx.plain(this@HeroCatalogActivity, surface, null, dp(12).toFloat())
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        fun tile(prefix: String, name: String) {
             val value = num("${prefix}_base") ?: "—"
             val growth = num("${prefix}_gain")?.let { "+$it / ${t("ур.", "lvl", "рів.")}" } ?: "—"
             tiles.addView(column().apply {
-                setPadding(dp(7), dp(7), dp(7), dp(8))
-                background = ButtonFx.plain(this@HeroCatalogActivity, surface, palette.border, dp(10).toFloat())
-                addView(label(name, 12f, color, true))
-                addView(label(value, 20f, palette.text, true))
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                addView(label(name, 12f, palette.muted))
+                addView(label(value, 20f, palette.text, true).apply { fontFeatureSettings = "tnum" })
                 addView(label(growth, 12f, palette.muted))
-            }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (tiles.childCount > 0) marginStart = dp(6) })
+            }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (tiles.childCount > 0) marginStart = dp(4) })
         }
-        tile("str", t("Сила", "Strength", "Сила"), if (dark) 0xFFFF9885.toInt() else 0xFFA13F24.toInt())
-        tile("agi", t("Ловкость", "Agility", "Спритність"), if (dark) 0xFF8DD9A4.toInt() else 0xFF23623D.toInt())
-        tile("int", t("Интеллект", "Intelligence", "Інтелект"), if (dark) 0xFF92C9FD.toInt() else 0xFF235E97.toInt())
+        tile("str", t("Сила", "Strength", "Сила"))
+        tile("agi", t("Ловкость", "Agility", "Спритність"))
+        tile("int", t("Интеллект", "Intelligence", "Інтелект"))
         content.addView(tiles, gap())
         val switches = LinearLayout(this)
         val overview = button(t("Обзор", "Overview", "Огляд")) {
+            if (spellTab == false) return@button
             spellTab = false
             renderHero(hero, info)
+            DotaMotion.reveal(content)
             scroll.scrollTo(0, 0)
         }
         val abilities = button(t("Способности", "Abilities", "Здібності")) {
+            if (spellTab == true) return@button
             spellTab = true
             renderHero(hero, info)
+            DotaMotion.reveal(content)
             if (resources.configuration.screenHeightDp < 730) scroll.post { scroll.smoothScrollTo(0, dp(34)) }
         }
         val activeSwitch = if (spellTab) abilities else overview
         activeSwitch.setTextColor(ember)
         activeSwitch.isSelected = true
-        switches.addView(overview, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+        switches.addView(overview, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         switches.addView(abilities, LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(switches, gap())
         if (!spellTab) {
@@ -276,7 +292,7 @@ class HeroCatalogActivity : Activity() {
                 selectedSpell = index
                 cells.forEachIndexed { i, cell ->
                     cell.isSelected = i == index
-                    cell.background = ButtonFx.plain(this, surface, if (i == index) ember else palette.border, dp(9).toFloat())
+                    cell.background = flatControl(this, if (i == index) surface else android.graphics.Color.TRANSPARENT, if (i == index) ember else null)
                 }
                 panel.removeAllViews()
                 panel.addView(spellDetail(hero, spell, nf), gap())
@@ -285,11 +301,11 @@ class HeroCatalogActivity : Activity() {
                 val slug = spell.optString("name").takeIf(PatchNotesImages::validSlug)
                 val cell = column().apply {
                     gravity = Gravity.CENTER
-                    setPadding(dp(5), dp(5), dp(5), dp(4))
+                    setPadding(dp(4), dp(4), dp(4), dp(4))
                     contentDescription = HeroCatalogSource.plain(spell.optString("name_loc"))
                     if (slug != null) addView(PatchNotesImages.thumbnail(this@HeroCatalogActivity, slug, false, palette.field),
-                       LinearLayout.LayoutParams(dp(42), dp(42)))
-                    addView(label(contentDescription.toString(), 10f, palette.text).apply {
+                       LinearLayout.LayoutParams(dp(40), dp(40)))
+                    addView(label(contentDescription.toString(), 11f, palette.text).apply {
                         gravity = Gravity.CENTER; maxLines = 2
                     }, LinearLayout.LayoutParams(-1, -2))
                     minimumHeight = dp(if (compactSpells) 64 else 76)
@@ -297,7 +313,7 @@ class HeroCatalogActivity : Activity() {
                     setOnClickListener { showSpell(i) }
                 }
                 cells.add(cell)
-                strip.addView(cell, LinearLayout.LayoutParams(dp(72), -2).apply { marginEnd = dp(6) })
+                strip.addView(cell, LinearLayout.LayoutParams(dp(72), -2).apply { marginEnd = dp(8) })
             }
             if (cells.isNotEmpty()) {
                 content.addView(rail, gap())
@@ -314,15 +330,15 @@ class HeroCatalogActivity : Activity() {
             val slug = spell.optString("name").takeIf(PatchNotesImages::validSlug)
             val card = card()
             card.addView(headline(HeroCatalogSource.plain(spell.optString("name_loc")), slug, false))
-            if (spell.optBoolean("ability_is_innate")) card.addView(label(t("Врождённая", "Innate", "Вроджена"), 14f, palette.accentText), gap())
+            if (spell.optBoolean("ability_is_innate")) card.addView(label(t("Врождённая", "Innate", "Вроджена"), 13f, palette.muted), gap())
             val desc = HeroCatalogSource.description(spell, nf, spell.optString("desc_loc"))
             if (desc.isNotBlank()) card.addView(label(desc, 16f, palette.text), gap())
             val metrics = LinearLayout(this)
             fun series(key: String, caption: String) {
                 val values = HeroCatalogSource.series(spell.optJSONArray(key), nf)
                 if (values.isNotBlank()) metrics.addView(column().apply {
-                    setPadding(dp(6), dp(6), dp(6), dp(7))
-                    background = ButtonFx.plain(this@HeroCatalogActivity, palette.field, palette.border, dp(8).toFloat())
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    background = ButtonFx.plain(this@HeroCatalogActivity, palette.field, null, dp(8).toFloat())
                     addView(label(caption, 12f, palette.muted))
                     addView(label(values, 13f, palette.text, true))
                 }, LinearLayout.LayoutParams(0, -1, 1f).apply {
@@ -334,11 +350,10 @@ class HeroCatalogActivity : Activity() {
             series("cast_ranges", t("Дальность", "Range", "Дальність"))
             if (metrics.childCount > 0) card.addView(metrics, gap())
             if (slug != null && hero.slug != null && PatchAbilityMedia.hasBundledVideo(this, hero.slug, slug)) {
-                val video = button(t("▶  Видео способности · офлайн", "▶  Ability video · offline", "▶  Відео здібності · офлайн")) {
+                val video = button(t("Видео способности · офлайн", "Ability video · offline", "Відео здібності · офлайн")) {
                     PatchAbilityMedia.showAbility(this, hero.slug, slug, HeroCatalogSource.plain(spell.optString("name_loc")), desc)
                 }.apply {
-                    setTextColor(0xFF21140F.toInt())
-                    background = ButtonFx.background(this@HeroCatalogActivity, 0xFFF48766.toInt(), null, dp(10).toFloat())
+                    background = flatControl(this@HeroCatalogActivity, palette.button, palette.border)
                 }
                 card.addView(video, gap())
             } else {
@@ -370,30 +385,37 @@ class HeroCatalogActivity : Activity() {
     private fun active(token: Int) = generation == token && !isDestroyed && !isFinishing
     private fun t(ru: String, en: String, uk: String) = PatchNotesData.word(this, ru, en, uk)
     private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
-    private fun gap() = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) }
+    private fun gap() = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun card() = column().apply {
         background = ButtonFx.plain(this@HeroCatalogActivity, palette.surface, palette.border, dp(12).toFloat())
-        setPadding(dp(12), dp(10), dp(12), dp(12))
+        setPadding(dp(12), dp(12), dp(12), dp(12))
     }
 
     private fun headline(text: String, slug: String?, hero: Boolean) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         if (slug != null) addView(PatchNotesImages.thumbnail(this@HeroCatalogActivity, slug, hero, palette.field),
-            LinearLayout.LayoutParams(dp(if (hero) 74 else 40), dp(40)).apply { marginEnd = dp(10) })
-        addView(label(text, 19f, palette.text, true), LinearLayout.LayoutParams(0, -2, 1f))
+            LinearLayout.LayoutParams(dp(if (hero) 64 else 40), dp(40)).apply { marginEnd = dp(12) })
+        addView(label(text, if (hero) 16f else 18f, palette.text, true), LinearLayout.LayoutParams(0, -2, 1f))
     }
 
     private fun label(text: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         this.text = text; textSize = size; setTextColor(color)
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        if (bold) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
 
     private fun button(value: String, action: () -> Unit) = Button(this).apply {
         text = value; isAllCaps = false; setTextColor(palette.text); minHeight = dp(48)
-        background = ButtonFx.background(this@HeroCatalogActivity, palette.button, palette.border, dp(12).toFloat())
-        setOnClickListener { action() }; ButtonFx.setup(this)
+        background = flatControl(this@HeroCatalogActivity, palette.button, palette.border)
+        setOnClickListener { action() }
     }
+
+    private fun flatControl(context: Context, fill: Int, stroke: Int? = null) =
+        android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(if (Theme.isLight(context)) 0x16000000 else 0x22FFFFFF),
+            ButtonFx.plain(context, fill, stroke, dp(10).toFloat()),
+            ButtonFx.plain(context, android.graphics.Color.WHITE, null, dp(10).toFloat()),
+        )
 
     companion object {
         fun intent(context: Context, heroId: Int? = null): Intent =

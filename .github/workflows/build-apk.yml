@@ -55,7 +55,8 @@ jobs:
           cp dota-android/app/build/outputs/bundle/release/app-release.aab dota-update-notifier.aab
           cp dota-android/legacy/build/outputs/apk/release/legacy-release.apk dota-update-first.apk
 
-      - name: Проверить совместимость APK с установленной версией 1.6e
+      - name: Проверить подпись, совместимость и офлайн-ролики
+        id: apk
         run: |
           set -euo pipefail
           sdk_tools="${ANDROID_HOME:?}/build-tools/34.0.0"
@@ -63,13 +64,32 @@ jobs:
             awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF}')
           test "$actual_cert" = 'cbad505eff2cb879481b09f7a02094776771633eba7d75c7f2f67fdb073690d9'
           apk_package=$("$sdk_tools/aapt" dump badging dota-update-notifier.apk | sed -n '1p')
-          apt_id=$(sed -n "s/.*name='\([^']*\)'.*/\1/p" <<< "$apk_package")
+          apt_id=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$apk_package")
           apt_code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$apk_package")
           test "$apt_id" = 'com.example.dotanotify'
-          test "$apt_code" -gt 31
+          test "$apt_code" -gt 32
+          apt_name=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$apk_package")
+          [[ "$apt_name" =~ ^[0-9]{1,6}\.[0-9]{1,6}[a-z]?$ ]]
           expected=$(python3 -c 'import json; print(len(json.load(open("dota-android/tools/release_offline_clips.json"))))')
           packaged=$(unzip -Z1 dota-update-notifier.apk | awk '/^assets\/ability_videos\/.*\.mp4$/ {c++} END {print c+0}')
           test "$packaged" -eq "$expected"
+          { printf 'version=%s\n' "$apt_name"; } >> "$GITHUB_OUTPUT"
+          python3 - "$apt_name" "$apt_code" "$apt_id" <<'PYTHON'
+          import hashlib
+          import json
+          import pathlib
+          import sys
+
+          version, code, package = sys.argv[1:]
+          with open('dota-update-notifier.apk', 'rb') as apk:
+              digest = hashlib.file_digest(apk, 'sha256').hexdigest()
+          pathlib.Path('dota-release-version.json').write_text(json.dumps({
+              'versionName': version,
+              'versionCode': int(code),
+              'packageName': package,
+              'apkDigest': f'sha256:{digest}',
+          }) + '\n', encoding='utf-8')
+          PYTHON
           echo "Verified release signature, versionCode and $packaged bundled clips."
 
       - name: Загрузить APK и AAB в релиз (постоянная ссылка)
@@ -77,13 +97,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: dota-apk-latest
-          name: Dota Update Notifier
-          body: |
-            Лёгкое Android-приложение: уведомляет о новых патчах и сборках Dota 2. APK — для прямой установки, AAB — для Play Console.
-            `dota-update-first.apk` — первая версия приложения для сравнения (ставится рядом с текущей).
+          name: DotaUpdater ${{ steps.apk.outputs.version }}
+          fail_on_unmatched_files: true
+          body_path: dota-android/RELEASE-NOTES.md
           files: |
             dota-update-notifier.apk
             dota-update-notifier.aab
+            dota-release-version.json
 
       - name: Загрузить артефакты
         uses: actions/upload-artifact@v4
@@ -92,4 +112,5 @@ jobs:
           path: |
             dota-update-notifier.apk
             dota-update-notifier.aab
+            dota-release-version.json
             dota-update-first.apk

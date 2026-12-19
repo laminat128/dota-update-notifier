@@ -33,7 +33,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-class ItemCatalogActivity : Activity() {
+class ItemCatalogActivity : MotionActivity() {
     private data class Entry(val id: Int, val slug: String, val title: String, val tier: Int, val recipe: Boolean, val english: String, val components: List<Int>, val starting: Boolean)
     private lateinit var palette: Palette
     private lateinit var status: TextView
@@ -59,9 +59,9 @@ class ItemCatalogActivity : Activity() {
     private val missingIcons = mutableSetOf<String>()
     private val icons = java.util.concurrent.ThreadPoolExecutor(2, 2, 0,
         java.util.concurrent.TimeUnit.MILLISECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(24))
-    private val accent get() = if (Theme.isLight(this)) 0xFFA6432A.toInt() else 0xFFF48766.toInt()
-    private val catalogBg get() = if (Theme.isLight(this)) palette.bg else 0xFF151A21.toInt()
-    private val catalogSurface get() = if (Theme.isLight(this)) palette.surface else 0xFF202833.toInt()
+    private val accent get() = palette.accentText
+    private val catalogBg get() = palette.bg
+    private val catalogSurface get() = palette.surface
     private var sourceWarning: String? = null
     private var loading = false
 
@@ -71,7 +71,7 @@ class ItemCatalogActivity : Activity() {
         palette = Theme.current(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(catalogBg)
+            background = RadarBackdrop.of(this@ItemCatalogActivity, catalogBg)
             setOnApplyWindowInsetsListener { view, insets ->
                 if (android.os.Build.VERSION.SDK_INT >= 30) {
                     val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or
@@ -90,19 +90,19 @@ class ItemCatalogActivity : Activity() {
             }
         }
         val title = label(t("Предметы", "Items", "Предмети"), 30f).apply {
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(9), 0, dp(12))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(0, dp(8), 0, dp(12))
         }
         root.addView(title)
         search = EditText(this).apply {
-            hint = t("Поиск по названию или эффекту", "Search by name or effect", "Пошук за назвою або ефектом")
+            hint = t("Найти предмет", "Find an item", "Знайти предмет")
             setTextColor(palette.text); setHintTextColor(palette.muted); isSingleLine = true
-            setPadding(dp(14), 0, dp(14), 0)
-            background = rounded(catalogSurface, 14)
+            setPadding(dp(12), 0, dp(12), 0)
+            background = ButtonFx.plain(this@ItemCatalogActivity, catalogSurface, palette.border, dp(12).toFloat())
             inputType = android.text.InputType.TYPE_CLASS_TEXT
         }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(48)))
-        chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0,dp(9),0,dp(7)) }
+        chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(4)) }
         root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
         val controls = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         status = label("", 12f).apply { setTextColor(palette.muted) }
@@ -112,7 +112,9 @@ class ItemCatalogActivity : Activity() {
         controls.addView(action(t("Обновить", "Refresh", "Оновити")) { load() })
         root.addView(controls)
         list = ListView(this).apply {
-            divider = null; dividerHeight = 0; isVerticalScrollBarEnabled = false
+            divider = ColorDrawable(palette.border)
+            dividerHeight = dp(1).coerceAtLeast(1)
+            isVerticalScrollBarEnabled = false
             adapter = rowAdapter
         }
         root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -175,11 +177,21 @@ class ItemCatalogActivity : Activity() {
         setColor(color); cornerRadius = dp(radius).toFloat()
     }
 
+    private fun flatControl(fill: Int, stroke: Int? = null) =
+        android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(if (Theme.isLight(this)) 0x16000000 else 0x22FFFFFF),
+            ButtonFx.plain(this, fill, stroke, dp(10).toFloat()),
+            ButtonFx.plain(this, Color.WHITE, null, dp(10).toFloat()),
+        )
+
     private fun action(text: String, click: () -> Unit) = label(text, 13f).apply {
         gravity = Gravity.CENTER
-        minHeight = dp(42)
-        setPadding(dp(9), dp(6), dp(9), dp(6))
-        setTextColor(accent)
+        minimumHeight = dp(48)
+        minimumWidth = dp(48)
+        setPadding(dp(8), dp(4), dp(8), dp(4))
+        setTextColor(palette.text)
+        background = flatControl(Color.TRANSPARENT)
+        isFocusable = true
         setOnClickListener { click() }
     }
 
@@ -188,11 +200,13 @@ class ItemCatalogActivity : Activity() {
         listOf(t("Все", "All", "Усі"), t("Стартовые", "Starting", "Стартові"),
             t("Нейтральные", "Neutral", "Нейтральні"), t("Избранное", "Favorites", "Обране")).forEachIndexed { index, text ->
             val chip = action(text) { filter = index; updateChips(); render() }.apply {
-                minHeight = dp(38)
-                background = rounded(if (filter == index) accent else catalogSurface, 18)
-                setTextColor(if (filter == index) Color.BLACK else palette.text)
+                isSelected = filter == index
+                background = flatControl(if (isSelected) catalogSurface else Color.TRANSPARENT,
+                    if (isSelected) palette.border else null)
+                setTextColor(if (isSelected) accent else palette.text)
+                if (isSelected) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             }
-            chips.addView(chip, LinearLayout.LayoutParams(-2,-2).apply { marginEnd = dp(7) })
+            chips.addView(chip, LinearLayout.LayoutParams(-2,-2).apply { marginEnd = dp(4) })
         }
         sortButton.text = if (sortByCost) t("Цена ↑", "Price ↑", "Ціна ↑") else t("А–Я", "A–Z", "А–Я")
         sortButton.contentDescription = if (sortByCost)
@@ -237,7 +251,9 @@ class ItemCatalogActivity : Activity() {
     private fun star(entry: Entry, listener: () -> Unit): TextView {
         val saved = entry.id.toString() in favorites
         return action(if (saved) "★" else "☆", listener).apply {
-            textSize = 23f
+            textSize = 22f
+            setTextColor(if (saved) accent else palette.muted)
+            isSelected = saved
             contentDescription = if (saved) t("Убрать из избранного", "Remove from favorites", "Прибрати з обраного")
             else t("Добавить в избранное", "Add to favorites", "Додати до обраного")
         }
@@ -251,28 +267,30 @@ class ItemCatalogActivity : Activity() {
             val entry = getItem(position)
             val row = LinearLayout(this@ItemCatalogActivity).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12),dp(10),dp(7),dp(10))
-                background = rounded(catalogSurface, 13)
+                minimumHeight = dp(56)
+                setPadding(dp(4), dp(4), 0, dp(4))
+                background = flatControl(Color.TRANSPARENT)
             }
             val icon = ImageView(this@ItemCatalogActivity).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                background = rounded(catalogBg, 7)
             }
-            row.addView(icon, LinearLayout.LayoutParams(dp(54),dp(43)).apply { marginEnd = dp(12) })
+            row.addView(icon, LinearLayout.LayoutParams(dp(52), dp(40)).apply { marginEnd = dp(12) })
             bindIcon(entry, icon)
             val text = LinearLayout(this@ItemCatalogActivity).apply { orientation = LinearLayout.VERTICAL }
-            text.addView(label(entry.title, 16f).apply { setTypeface(typeface, Typeface.BOLD) })
+            text.addView(label(entry.title, 16f).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
             text.addView(label(category(entry), 12f).apply { setTextColor(palette.muted) })
             row.addView(text, LinearLayout.LayoutParams(0,-2,1f))
             details[entry.id]?.cost?.takeIf { it > 0 }?.let {
-                row.addView(label("◆ " + it, 14f).apply { setTextColor(accent) })
+                row.addView(label(it.toString(), 13f).apply {
+                    fontFeatureSettings = "tnum"
+                    contentDescription = t("Цена: ", "Cost: ", "Ціна: ") + it
+                    setTextColor(palette.muted)
+                    setPadding(dp(8), 0, 0, 0)
+                })
             }
             row.addView(star(entry) { favorite(entry) })
             row.setOnClickListener { detail(entry) }
-            return LinearLayout(this@ItemCatalogActivity).apply {
-                setPadding(0,0,0,dp(8))
-                addView(row, LinearLayout.LayoutParams(-1,-2))
-            }
+            return row
         }
     }
 
@@ -332,17 +350,15 @@ class ItemCatalogActivity : Activity() {
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20),dp(12),dp(20),dp(25))
-            background = rounded(catalogSurface, 24)
+            setPadding(dp(20), dp(16), dp(20), dp(24))
+            background = rounded(catalogSurface, 16)
         }
-        panel.addView(View(this).apply { background = rounded(palette.muted, 4) },
-            LinearLayout.LayoutParams(dp(40),dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(14) })
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val icon = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
         bindIcon(entry, icon)
         header.addView(icon, LinearLayout.LayoutParams(dp(68),dp(54)).apply { marginEnd = dp(12) })
         val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        names.addView(label(entry.title, 23f).apply { setTypeface(typeface, Typeface.BOLD) })
+        names.addView(label(entry.title, 23f).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
         names.addView(label(category(entry), 13f).apply { setTextColor(palette.muted) })
         header.addView(names, LinearLayout.LayoutParams(0,-2,1f))
         lateinit var toggle: TextView
@@ -350,12 +366,14 @@ class ItemCatalogActivity : Activity() {
             favorite(entry)
             val isSaved = entry.id.toString() in favorites
             toggle.text = if (isSaved) "★" else "☆"
+            toggle.setTextColor(if (isSaved) accent else palette.muted)
+            toggle.isSelected = isSaved
             toggle.contentDescription = if (isSaved) t("Убрать из избранного", "Remove from favorites", "Прибрати з обраного") else t("Добавить в избранное", "Add to favorites", "Додати до обраного")
         }
         header.addView(toggle)
         panel.addView(header)
         val info = label(t("Загружаю описание…", "Loading item details…", "Завантажую опис…"), 16f)
-        info.setPadding(0,dp(14),0,dp(10))
+        info.setPadding(0, dp(16), 0, dp(12))
         panel.addView(info)
         panel.addView(action(t("Закрыть", "Close", "Закрити")) { dialog.dismiss() })
         dialog.setContentView(ScrollView(this).apply { addView(panel) })
@@ -364,6 +382,7 @@ class ItemCatalogActivity : Activity() {
             setGravity(Gravity.BOTTOM)
             setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         }
+        DotaMotion.sheet(this, dialog.window)
         dialog.show()
         dialog.window?.setLayout(-1, (resources.displayMetrics.heightPixels * 0.73).toInt())
         val cached = details[entry.id]
